@@ -25,6 +25,8 @@ Styled properties can be set in a style for every viewer of an application. The 
 | `IsLazyRenderingEnabled` | `bool` | `true` | Images, formulas, diagrams and code colours are built when about to scroll into view. Re-renders. See [Lazy rendering](../guides/displaying-documents.md#lazy-rendering). |
 | `IsVirtualizationEnabled` | `bool` | `false` | Only the top-level blocks near the visible area are attached to the visual tree. Re-renders. See [Long documents](../guides/long-documents.md). |
 | `IsIncrementalRenderingEnabled` | `bool` | `false` | A new `Markdown` text re-renders only the blocks it changes, and keeps the scroll position. See [Live preview](../guides/live-preview.md). |
+| `IsNavigationEnabled` | `bool` | `true` | Opens a clicked link to another Markdown document of the same origin in the viewer, and lets the mouse's back/forward buttons and `Alt+Left`/`Alt+Right` go back and forward. See [Navigating between documents](../guides/displaying-documents.md#navigating-between-documents). |
+| `CanGoBack` / `CanGoForward` | `bool` | `false` | Get-only. Whether `GoBack()` / `GoForward()` have somewhere to go. See [Navigating between documents](../guides/displaying-documents.md#navigating-between-documents). |
 | `IsSmoothScrollingEnabled` | `bool` | `false` | Animates jumps to anchors. See [Smooth scrolling](../guides/displaying-documents.md#smooth-scrolling). |
 | `ShowCodeBlockLanguage` | `bool` | `false` | Shows each code block's language in its toolbar. Re-renders. See [Code blocks](../guides/code-blocks.md#toolbar-and-copy-button). |
 | `ShowCodeBlockCopyButton` | `bool` | `true` | A copy button for each code block, and for each display formula. Re-renders. |
@@ -59,7 +61,7 @@ Styled properties can be set in a style for every viewer of an application. The 
 
 | Event | Raised when |
 |-------|-------------|
-| `LinkClicked` | A link is clicked, before the viewer opens it (when its scheme is in `LaunchableLinkSchemes`); set `Handled` to open it yourself. See [Links](../guides/displaying-documents.md#links). |
+| `LinkClicked` | A link is clicked, before the viewer opens it (in the viewer for a Markdown document, else with the launcher when its scheme is in `LaunchableLinkSchemes`); set `Handled` to open it yourself. See [Links](../guides/displaying-documents.md#links). |
 | `TaskToggled` | The reader ticks a task-list checkbox. See [Task lists](../guides/task-lists.md). |
 | `SelectionChanged` | The selection changes. See [Selection changes](../guides/text-selection.md#selection-changes). |
 | `CopyingToClipboard` | The viewer is about to write to the clipboard; the handler can change or cancel the copy. See [Changing what is copied](../guides/text-selection.md#changing-what-is-copied). |
@@ -70,6 +72,7 @@ Styled properties can be set in a style for every viewer of an application. The 
 | Method | Description |
 |--------|-------------|
 | `ScrollToAnchor(string)` | Scrolls to a heading or a footnote. See [Anchors](../guides/displaying-documents.md#anchors). |
+| `GoBack()`, `GoForward()` | Moves back or forward in the history of documents and followed heading links. See [Navigating between documents](../guides/displaying-documents.md#navigating-between-documents). |
 | `SelectAll()`, `ClearSelection()` | Selects the whole document, or nothing. |
 | `GetSelectedText()` | The selection as text. |
 | `GetSelectedMarkdown()` | The selection as Markdown. See [Copying as Markdown](../guides/text-selection.md#copying-as-markdown). |
