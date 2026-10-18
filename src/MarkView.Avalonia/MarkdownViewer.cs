@@ -1334,6 +1334,9 @@ public partial class MarkdownViewer : ContentControl
         // block is expanded, attached and laid out.
         if (Realize(textBlock) | RevealFolded(textBlock))
             textBlock.UpdateLayout();
+        // Nor does a match in the lines hidden by MaxLines.
+        if (match.GetBounds() is { } hidden)
+            ExpandToShow(textBlock, hidden);
 
         // A viewer that is not shown has laid nothing out, so there is nothing to scroll.
         var matchBounds = match.GetBounds();
@@ -1451,6 +1454,7 @@ public partial class MarkdownViewer : ContentControl
         // Applying a template replaces every visual child, the open lightbox included.
         if (_lightbox is not null)
             VisualChildren.Add(_lightbox);
+        AttachExpandButton(e.NameScope.Find<Button>("PART_ExpandButton"));
     }
 
     // ── Image lightbox ────────────────────────────────────────────────────────
@@ -1540,6 +1544,8 @@ public partial class MarkdownViewer : ContentControl
         // has no position until it is expanded, attached and laid out.
         if (Realize(control) | RevealFolded(control))
             control.UpdateLayout();
+        // Nor does one in the lines hidden by MaxLines.
+        ExpandToShow(control, new Rect(control.Bounds.Size));
 
         if (_scrollViewer is null)
         {

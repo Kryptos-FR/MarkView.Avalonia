@@ -45,6 +45,12 @@ internal sealed class LinkFocusLayer : Panel
     /// </summary>
     public Panel? Document { get; set; }
 
+    /// <summary>
+    /// How far down the document shows, from the top of the layer: stops past it are hidden (see
+    /// <see cref="MarkdownViewer.MaxLines"/>). Infinity when the whole document shows.
+    /// </summary>
+    internal double VisibleHeight { get; set; } = double.PositiveInfinity;
+
     /// <summary>The number of keyboard stops recorded, in reading order.</summary>
     internal int StopCount => _stops.Count;
 
@@ -104,8 +110,9 @@ internal sealed class LinkFocusLayer : Panel
 
     /// <summary>
     /// The keyboard stops a user can reach now, in reading order. Stops inside hidden content
-    /// (e.g. a collapsed block) are skipped, and so are controls that left the document (e.g. an
-    /// image replaced by its failure placeholder): they can't take the focus, so Tab would stay put.
+    /// (e.g. a collapsed block, or lines past <see cref="VisibleHeight"/>) are skipped, and so are
+    /// controls that left the document (e.g. an image replaced by its failure placeholder): they
+    /// can't take the focus, so Tab would stay put.
     /// </summary>
     public List<IInputElement> GetActiveStops()
     {
@@ -113,12 +120,28 @@ internal sealed class LinkFocusLayer : Panel
         foreach (var stop in _stops)
         {
             var visible = stop is LinkFocusTarget target
-                ? target.TextBlock.IsEffectivelyVisible
+                ? target.TextBlock.IsEffectivelyVisible && StartsAboveCut(target.TextBlock, () => target.GeometryBounds.Top)
                 : stop.IsEffectivelyVisible && stop.IsEffectivelyEnabled
-                    && (((Visual)stop).IsAttachedToVisualTree() || Document is VirtualizingBlockPanel panel && panel.BlockOf((Visual)stop) is not null);
+                    && (((Visual)stop).IsAttachedToVisualTree() || Document is VirtualizingBlockPanel panel && panel.BlockOf((Visual)stop) is not null)
+                    && StartsAboveCut((Visual)stop, () => ((Visual)stop).TranslatePoint(default, this)?.Y);
             if (visible) stops.Add(stop);
         }
         return stops;
+    }
+
+    /// <summary>
+    /// Whether a stop starts above <see cref="VisibleHeight"/>, where <paramref name="ownTop"/> gives its top in
+    /// the layer (<c>null</c>: unknown, taken as shown). A stop in a block that the
+    /// <see cref="VirtualizingBlockPanel"/> left out of the visual tree has no position of its own: its block's
+    /// last known top stands for it.
+    /// </summary>
+    private bool StartsAboveCut(Visual stop, Func<double?> ownTop)
+    {
+        if (double.IsPositiveInfinity(VisibleHeight))
+            return true;
+        if (Document is VirtualizingBlockPanel panel && panel.BlockOf(stop) is { } block && !panel.IsAttached(block))
+            return panel.TranslatePoint(new Point(0, panel.TopOf(block)), this) is not { } blockTop || blockTop.Y < VisibleHeight;
+        return ownTop() is not { } top || top < VisibleHeight;
     }
 
     /// <summary>
