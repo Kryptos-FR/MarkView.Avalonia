@@ -6,8 +6,8 @@ using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using Avalonia.Styling;
 
-
 using MarkView.Avalonia.Math.Painting;
+using MarkView.Avalonia.Rendering;
 
 namespace MarkView.Avalonia.Math;
 
@@ -20,11 +20,25 @@ internal static class MathFormulaRenderer
     private const int MaxLatexLength = 10_000;
     private const int MaxBraceNestingDepth = 50;
 
-    /// <summary>The font size formulas are typeset at.</summary>
+    /// <summary>The font size formulas are typeset at, before the document's text scale.</summary>
     internal const float DefaultFontSize = 16f;
 
     private static readonly IBrush LightBackground = new ImmutableSolidColorBrush(Color.Parse("#FFFFFF"));
     private static readonly IBrush DarkBackground = new ImmutableSolidColorBrush(Color.Parse("#18181B"));
+
+    /// <summary>The font size of a formula shown in <paramref name="host"/>: <see cref="DefaultFontSize"/> times the document's text scale.</summary>
+    internal static float FontSizeIn(AvaloniaObject host) => DefaultFontSize * (float)host.GetValue(TextScaling.ScaleProperty);
+
+    /// <summary>
+    /// Calls <paramref name="rerender"/> each time the text scale of the document showing <paramref name="host"/>
+    /// changes, so the formula is typeset again at its new size rather than stretched.
+    /// </summary>
+    internal static void RerenderOnTextScaleChange(AvaloniaObject host, Action rerender) =>
+        host.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == TextScaling.ScaleProperty)
+                rerender();
+        };
 
     /// <summary>
     /// Returns the picture of <paramref name="latex"/> in <paramref name="textColor"/>, from
