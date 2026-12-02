@@ -54,7 +54,7 @@ public sealed class AlertBlockRenderer : AvaloniaObjectRenderer<AlertBlock>
         var skipFirstParagraph = titleParagraph is not null || firstParagraph is { Inline.FirstChild: null };
 
         // A foldable alert's header is a button for screen readers.
-        var header = fold == AlertFold.None ? new StyledInlinesTextBlock() : new FoldHeader();
+        var header = fold == AlertFold.None ? new TextBlock() : new FoldHeader();
         header.Classes.Add("markdown-alert-header");
         renderer.ApplyTheme(header, $"MarkdownAlert{theme}HeaderTheme");
 

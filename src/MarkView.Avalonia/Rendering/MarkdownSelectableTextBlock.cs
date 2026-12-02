@@ -77,9 +77,6 @@ public sealed class MarkdownSelectableTextBlock : TextBlock
     /// <inheritdoc />
     protected override Size MeasureOverride(Size availableSize)
     {
-        // Avalonia leaves inlines unstyled after a change to the application's styles
-        // (https://github.com/AvaloniaUI/Avalonia/issues/22505).
-        StyledInlinesTextBlock.ApplyInlineStyling(Inlines);
         _measuredSinceArrange = true;
         return base.MeasureOverride(availableSize);
     }
