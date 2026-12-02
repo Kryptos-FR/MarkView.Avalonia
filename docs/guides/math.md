@@ -74,8 +74,8 @@ Inline formulas have no button. Selecting a formula, inline or not, copies its s
 
 ## Colours, cache and streaming
 
-- Formulas are drawn as bitmaps in the text colour of the theme variant (`#FAFAFA` dark, `#27272A` light), and drawn again when the variant changes.
-- The bitmaps of recent formulas are kept (up to 16 MB of pixels, shared by every viewer), so a formula shown again (the document rendered again, a streamed paragraph updated, the theme switched back) is not typeset again.
+- Formulas are drawn as vector shapes, so they stay sharp at any scale, in the text colour of the theme variant (`#FAFAFA` dark, `#27272A` light), and drawn again when the variant changes. Colours set in the formula (`\color{red}{x}`) are kept.
+- Recent formulas are kept (about two thousand inline ones, shared by every viewer), so a formula shown again (the document rendered again, a streamed paragraph updated, the theme switched back) is not typeset again.
 - With [lazy rendering](displaying-documents.md#lazy-rendering), a formula is typeset when it is about to scroll into view.
 - In a [streaming session](streaming.md), a `$$` or `\[` block at the end of the text shows as its source until a blank line or another block follows it; an open `\(` is closed for display.
 - Math and Mermaid both take over fenced blocks; they can be registered in either order.

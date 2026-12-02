@@ -2,24 +2,13 @@
   "version": 2,
   "dependencies": {
     "net10.0": {
-      "CSharpMath.SkiaSharp": {
+      "CSharpMath.Rendering": {
         "type": "Direct",
         "requested": "[0.5.1, )",
         "resolved": "0.5.1",
-        "contentHash": "3SMI0o2EZi2/GskH6T5s9GDaBq9u0VBd/o8Geqd+FyPxEXCcmzECOZ3PdVdob/YNevl4okOTbqZrHZS2O28/ZQ==",
+        "contentHash": "H4tctQzgpQmLICON1QAJtfm3/dj4exoxEKTuF9oO5YkHXMANWNfOQKwVtAx6n78hcD6WidwF2v2pH8Z/cOw/gg==",
         "dependencies": {
-          "CSharpMath.Rendering": "0.5.1",
-          "SkiaSharp": "2.80.1"
-        }
-      },
-      "SkiaSharp": {
-        "type": "Direct",
-        "requested": "[4.158.0, )",
-        "resolved": "4.158.0",
-        "contentHash": "EcQW2hYO9N23HaU3JbuqLJOsowxt9uJBBTUvQK9hNvs+sJOz17IBE6gpd5L8R6RcbvalbuRtI4WslZSfS/edVQ==",
-        "dependencies": {
-          "SkiaSharp.NativeAssets.Win32": "4.158.0",
-          "SkiaSharp.NativeAssets.macOS": "4.158.0"
+          "CSharpMath.Editor": "0.5.1"
         }
       },
       "Avalonia.BuildServices": {
@@ -45,28 +34,10 @@
           "CSharpMath": "0.5.1"
         }
       },
-      "CSharpMath.Rendering": {
-        "type": "Transitive",
-        "resolved": "0.5.1",
-        "contentHash": "H4tctQzgpQmLICON1QAJtfm3/dj4exoxEKTuF9oO5YkHXMANWNfOQKwVtAx6n78hcD6WidwF2v2pH8Z/cOw/gg==",
-        "dependencies": {
-          "CSharpMath.Editor": "0.5.1"
-        }
-      },
       "MicroCom.Runtime": {
         "type": "Transitive",
         "resolved": "0.11.7",
         "contentHash": "zCwrbHqXE77aR5+fMh+WVDBfnAFSqwsC69pM9iutyuuxGWXAB0KeAhhX7akWsqRcXSbgRNvRsVweXP2zVeVaEg=="
-      },
-      "SkiaSharp.NativeAssets.macOS": {
-        "type": "Transitive",
-        "resolved": "4.158.0",
-        "contentHash": "KldVRYCbwIQtAfUyGGKnkPeGYZohvRikZI0sHe9f4QxN0LtKqn70j4GB4diEVcfpO5/Tt3+H/aIqUCZ1wRgTdg=="
-      },
-      "SkiaSharp.NativeAssets.Win32": {
-        "type": "Transitive",
-        "resolved": "4.158.0",
-        "contentHash": "7+7mqPOFD8oINjuVHS358PpOX2yERNnBZbQDFhPeHxEYLpOmMEaO+k7XzKdhPEUiPRZtLvf3RmG1xJRaAaEUZw=="
       },
       "markview.avalonia": {
         "type": "Project",

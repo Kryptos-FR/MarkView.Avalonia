@@ -16,7 +16,7 @@ namespace MarkView.Avalonia.Math;
 /// <summary>
 /// Renders Markdig <see cref="MathInline"/> nodes (<c>$...$</c>, and <c>\(...\)</c> or an in-line
 /// <c>\[...\]</c> once <c>UseMathBracketDelimiters()</c> is enabled) as an inline image
-/// produced by CSharpMath.SkiaSharp, once it comes near the viewport when
+/// of the vector shapes CSharpMath typesets, once it comes near the viewport when
 /// <see cref="AvaloniaRenderer.IsLazyRenderingEnabled"/> is set.
 /// </summary>
 public sealed class MathInlineRenderer : AvaloniaObjectRenderer<MathInline>
@@ -38,7 +38,7 @@ public sealed class MathInlineRenderer : AvaloniaObjectRenderer<MathInline>
 
         if (renderer.IsLazyRenderingEnabled)
         {
-            // Only the bitmap waits until the formula comes within a screen of the viewport. A formula
+            // Only the drawing waits until the formula comes within a screen of the viewport. A formula
             // over CSharpMath's safety limits still becomes plain text now, while it can be written.
             if (!IsSafeToRender(source))
             {
@@ -88,7 +88,7 @@ public sealed class MathInlineRenderer : AvaloniaObjectRenderer<MathInline>
                 // while the theme-change callback ignores the failure. That callback can't safely
                 // re-enter the renderer's inline stack — unlike the block renderer's Border, an
                 // inline Image has no room for a fallback panel — so the image keeps showing its
-                // last successfully rendered bitmap rather than risk corrupting whatever inline
+                // last successfully rendered picture rather than risk corrupting whatever inline
                 // collection is active at callback time.
                 return false;
             }

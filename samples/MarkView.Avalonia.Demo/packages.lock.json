@@ -30,6 +30,12 @@
           "Microsoft.IO.RecyclableMemoryStream": "3.0.1"
         }
       },
+      "Microsoft.NET.ILLink.Tasks": {
+        "type": "Direct",
+        "requested": "[10.0.15, )",
+        "resolved": "10.0.15",
+        "contentHash": "u0WnRcZgBZYHlVFpbe/3Adpmb9rmNJ8/fmEwqc/xjB7fFppq+gfaLJd3Sdaw+J02zV0eP/T9dneQ3Dv5jWw6bw=="
+      },
       "Avalonia.BuildServices": {
         "type": "Transitive",
         "resolved": "12.0.0",
@@ -62,14 +68,6 @@
         "contentHash": "q5MFAjI7TO41PtGFNHBFwOw3J3IS7Dnm7aJHEgPxMWE5wl1H5byOo0pJnGwXevjhoSRssGRJH2KCXgn0KbGJFQ==",
         "dependencies": {
           "CSharpMath": "0.5.1"
-        }
-      },
-      "CSharpMath.Rendering": {
-        "type": "Transitive",
-        "resolved": "0.5.1",
-        "contentHash": "H4tctQzgpQmLICON1QAJtfm3/dj4exoxEKTuF9oO5YkHXMANWNfOQKwVtAx6n78hcD6WidwF2v2pH8Z/cOw/gg==",
-        "dependencies": {
-          "CSharpMath.Editor": "0.5.1"
         }
       },
       "ExCSS": {
@@ -218,9 +216,8 @@
       "markview.avalonia.math": {
         "type": "Project",
         "dependencies": {
-          "CSharpMath.SkiaSharp": "[0.5.1, )",
-          "MarkView.Avalonia": "[1.0.0, )",
-          "SkiaSharp": "[4.158.0, )"
+          "CSharpMath.Rendering": "[0.5.1, )",
+          "MarkView.Avalonia": "[1.0.0, )"
         }
       },
       "markview.avalonia.mermaid": {
@@ -259,14 +256,13 @@
           "MicroCom.Runtime": "0.11.7"
         }
       },
-      "CSharpMath.SkiaSharp": {
+      "CSharpMath.Rendering": {
         "type": "CentralTransitive",
         "requested": "[0.5.1, )",
         "resolved": "0.5.1",
-        "contentHash": "3SMI0o2EZi2/GskH6T5s9GDaBq9u0VBd/o8Geqd+FyPxEXCcmzECOZ3PdVdob/YNevl4okOTbqZrHZS2O28/ZQ==",
+        "contentHash": "H4tctQzgpQmLICON1QAJtfm3/dj4exoxEKTuF9oO5YkHXMANWNfOQKwVtAx6n78hcD6WidwF2v2pH8Z/cOw/gg==",
         "dependencies": {
-          "CSharpMath.Rendering": "0.5.1",
-          "SkiaSharp": "2.80.1"
+          "CSharpMath.Editor": "0.5.1"
         }
       },
       "Markdig": {
@@ -366,6 +362,12 @@
           "Microsoft.IO.RecyclableMemoryStream": "3.0.1"
         }
       },
+      "Microsoft.NET.ILLink.Tasks": {
+        "type": "Direct",
+        "requested": "[10.0.15, )",
+        "resolved": "10.0.15",
+        "contentHash": "u0WnRcZgBZYHlVFpbe/3Adpmb9rmNJ8/fmEwqc/xjB7fFppq+gfaLJd3Sdaw+J02zV0eP/T9dneQ3Dv5jWw6bw=="
+      },
       "Avalonia.BuildServices": {
         "type": "Transitive",
         "resolved": "12.0.0",
@@ -398,14 +400,6 @@
         "contentHash": "q5MFAjI7TO41PtGFNHBFwOw3J3IS7Dnm7aJHEgPxMWE5wl1H5byOo0pJnGwXevjhoSRssGRJH2KCXgn0KbGJFQ==",
         "dependencies": {
           "CSharpMath": "0.5.1"
-        }
-      },
-      "CSharpMath.Rendering": {
-        "type": "Transitive",
-        "resolved": "0.5.1",
-        "contentHash": "H4tctQzgpQmLICON1QAJtfm3/dj4exoxEKTuF9oO5YkHXMANWNfOQKwVtAx6n78hcD6WidwF2v2pH8Z/cOw/gg==",
-        "dependencies": {
-          "CSharpMath.Editor": "0.5.1"
         }
       },
       "ExCSS": {
@@ -554,9 +548,8 @@
       "markview.avalonia.math": {
         "type": "Project",
         "dependencies": {
-          "CSharpMath.SkiaSharp": "[0.5.1, )",
-          "MarkView.Avalonia": "[1.0.0, )",
-          "SkiaSharp": "[4.158.0, )"
+          "CSharpMath.Rendering": "[0.5.1, )",
+          "MarkView.Avalonia": "[1.0.0, )"
         }
       },
       "markview.avalonia.mermaid": {
@@ -595,14 +588,13 @@
           "MicroCom.Runtime": "0.11.7"
         }
       },
-      "CSharpMath.SkiaSharp": {
+      "CSharpMath.Rendering": {
         "type": "CentralTransitive",
         "requested": "[0.5.1, )",
         "resolved": "0.5.1",
-        "contentHash": "3SMI0o2EZi2/GskH6T5s9GDaBq9u0VBd/o8Geqd+FyPxEXCcmzECOZ3PdVdob/YNevl4okOTbqZrHZS2O28/ZQ==",
+        "contentHash": "H4tctQzgpQmLICON1QAJtfm3/dj4exoxEKTuF9oO5YkHXMANWNfOQKwVtAx6n78hcD6WidwF2v2pH8Z/cOw/gg==",
         "dependencies": {
-          "CSharpMath.Rendering": "0.5.1",
-          "SkiaSharp": "2.80.1"
+          "CSharpMath.Editor": "0.5.1"
         }
       },
       "Markdig": {
