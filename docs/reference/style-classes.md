@@ -290,7 +290,7 @@ With the `MarkView.Avalonia.Math` package.
 | `markdown-math-copy` | `Button` | The formula's copy button, also a `markdown-code-copy` |
 | `markdown-math-inline` | `Image` | Inline formula (`$…$`, `\(…\)`) |
 
-The package ships no theme file: formulas are drawn as bitmaps in the theme variant's text colour.
+The package ships no theme file: formulas are drawn as vector shapes in the theme variant's text colour.
 The default theme puts the copy button in the formula's top right corner and gives the formula a
 32px margin on both sides (`Grid.markdown-math-container > Border`; 38px in the GitHub preset,
 whose button is wider), so it stays centred and clear of the button; restyle that margin if you

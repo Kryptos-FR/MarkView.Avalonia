@@ -58,7 +58,7 @@ The other packages need none: code colours come from the TextMate themes, and fo
 
 ## In the browser
 
-A WebAssembly application links SkiaSharp's and HarfBuzz's native libraries into its build, and each must be the version of the managed library the application ends up with. The SVG, Mermaid and Math packages bring newer ones than Avalonia does, so reference the matching native assets in the browser project, as the [demo](https://github.com/Kryptos-FR/MarkView.Avalonia/blob/main/samples/MarkView.Avalonia.Demo.Browser/MarkView.Avalonia.Demo.Browser.csproj) does:
+A WebAssembly application links SkiaSharp's and HarfBuzz's native libraries into its build, and each must be the version of the managed library the application ends up with. The SVG and Mermaid packages bring newer ones than Avalonia does, so reference the matching native assets in the browser project, as the [demo](https://github.com/Kryptos-FR/MarkView.Avalonia/blob/main/samples/MarkView.Avalonia.Demo.Browser/MarkView.Avalonia.Demo.Browser.csproj) does:
 
 ```xml
 <PackageReference Include="SkiaSharp.NativeAssets.WebAssembly" Version="4.158.0" />

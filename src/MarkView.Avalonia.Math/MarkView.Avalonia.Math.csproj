@@ -9,10 +9,10 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\MarkView.Avalonia\MarkView.Avalonia.csproj" />
-    <PackageReference Include="CSharpMath.SkiaSharp" />
-    <PackageReference Include="SkiaSharp" />
+    <PackageReference Include="CSharpMath.Rendering" />
   </ItemGroup>
   <ItemGroup>
     <None Include="README.md" Pack="true" PackagePath="/" />
+    <None Include="THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="/" />
   </ItemGroup>
 </Project>

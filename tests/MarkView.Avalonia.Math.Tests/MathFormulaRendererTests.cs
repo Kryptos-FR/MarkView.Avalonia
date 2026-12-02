@@ -1,14 +1,14 @@
 // Copyright (c) Nicolas Musset
 // Distributed under the MIT license. See the LICENSE.md file in the project root for more information.
 
+using Avalonia;
 using Avalonia.Headless.XUnit;
+using Avalonia.Media;
+using Avalonia.Media.Immutable;
 using Avalonia.Styling;
 
-using CSharpMath.SkiaSharp;
-
+using MarkView.Avalonia.Math.Painting;
 using MarkView.Avalonia.Tests.Shared;
-
-using SkiaSharp;
 
 using Xunit;
 
@@ -48,24 +48,25 @@ public class MathFormulaRendererTests
         MathFormulaRenderer.EnsureSafeToRender(new string('{', 30) + new string('}', 30) + new string('{', 30) + new string('}', 30));
 
     [AvaloniaFact]
-    public void Render_with_malformed_latex_returns_a_bitmap_instead_of_throwing()
+    public void Render_with_malformed_latex_returns_a_picture_instead_of_throwing()
     {
-        var bitmap = MathFormulaRenderer.Render(@"\frac{", SKColors.Black);
+        var picture = MathFormulaRenderer.Render(@"\frac{", Colors.Black);
 
-        Assert.NotNull(bitmap);
+        Assert.NotNull(picture);
+        Assert.NotEmpty(Shapes(Assert.IsType<FormulaImage>(picture).Drawing));
     }
 
     [AvaloniaFact]
-    public void Render_returns_the_same_bitmap_for_the_same_formula()
+    public void Render_returns_the_same_picture_for_the_same_formula()
     {
         // A formula no other test renders, so that the shared cache cannot already hold it.
         var latex = $@"\frac{{a}}{{b}} + \text{{{Guid.NewGuid():N}}}";
 
-        var first = MathFormulaRenderer.Render(latex, SKColors.Black);
+        var first = MathFormulaRenderer.Render(latex, Colors.Black);
 
         Assert.NotNull(first);
-        Assert.Same(first, MathFormulaRenderer.Render(latex, SKColors.Black));
-        Assert.NotSame(first, MathFormulaRenderer.Render(latex, SKColors.White));
+        Assert.Same(first, MathFormulaRenderer.Render(latex, Colors.Black));
+        Assert.NotSame(first, MathFormulaRenderer.Render(latex, Colors.White));
     }
 
     [AvaloniaFact]
@@ -73,65 +74,16 @@ public class MathFormulaRendererTests
     {
         var latex = new string('{', 51) + "x" + new string('}', 51);
 
-        Assert.Throws<InvalidOperationException>(() => MathFormulaRenderer.Render(latex, SKColors.Black));
-    }
-
-    // One test over every formula rather than a theory: mutation testing does not map theory cases
-    // whose data holds backslashes back to their test. On the UI thread, like every other render, since
-    // CSharpMath is not known to be thread-safe.
-    [AvaloniaFact]
-    public void Draw_draws_what_CSharpMaths_own_png_shows()
-    {
-        string[] formulas =
-        [
-            @"x^2",
-            @"\sum_{i=0}^{n} i^2 = \frac{n(n+1)(2n+1)}{6}",
-            @"\begin{pmatrix} a & b \\ c & d \end{pmatrix}",
-            @"\frac{",
-            "",
-        ];
-        var color = SKColor.Parse("#27272A");
-        foreach (var latex in formulas)
-        {
-            var painter = new MathPainter { LaTeX = latex, FontSize = 16f, TextColor = color, DisplayErrorInline = true };
-            using var own = DecodePng(painter.DrawAsStream()!);
-            using var png = DecodePng(DrawAsRoundedUpStream(painter));
-
-            using var drawn = MathFormulaRenderer.Draw(latex, color, 16f);
-
-            // CSharpMath's own surface truncates the measured size, which cuts off the last row or column of ink.
-            Assert.InRange(drawn.Width - own.Width, 0, 1);
-            Assert.InRange(drawn.Height - own.Height, 0, 1);
-            Assert.Equal((png.Width, png.Height), (drawn.Width, drawn.Height));
-            Assert.Equal(SKColorType.Bgra8888, drawn.ColorType);
-            Assert.Equal(SKAlphaType.Premul, drawn.AlphaType);
-            var delta = MaxDelta(png.GetPixelSpan(), drawn.GetPixelSpan());
-            Assert.True(delta <= 8, $"Pixels differ by up to {delta} for {latex}");
-        }
-    }
-
-    // CSharpMath's DrawAsStream() steps, with the surface size rounded up instead of truncated.
-    private static Stream DrawAsRoundedUpStream(MathPainter painter)
-    {
-        var size = painter.Measure().Size;
-        using var surface = SKSurface.Create(new SKImageInfo(
-            System.Math.Max((int)System.Math.Ceiling(size.Width), 1), System.Math.Max((int)System.Math.Ceiling(size.Height), 1)));
-        painter.Draw(surface.Canvas, CSharpMath.Rendering.FrontEnd.TextAlignment.TopLeft);
-        using var snapshot = surface.Snapshot();
-        return snapshot.Encode(SKEncodedImageFormat.Png, 100).AsStream();
-    }
-
-    private static SKBitmap DecodePng(Stream stream)
-    {
-        using (stream)
-        using (var codec = SKCodec.Create(stream))
-            return SKBitmap.Decode(codec, codec.Info with { ColorType = SKColorType.Bgra8888, AlphaType = SKAlphaType.Premul });
+        Assert.Throws<InvalidOperationException>(() => MathFormulaRenderer.Render(latex, Colors.Black));
     }
 
     // CSharpMath measures in fractional pixels: at 16 px, E = mc^2 is about 17.9 px high and its ink
-    // reaches the 18th row, which a bitmap sized by truncating the measure cuts off (#269).
+    // reaches the 18th row, which a box sized by truncating the measure cuts off (#269). The headless
+    // platform bounds a curve by its control points, which can stick out of the ink, so only the start
+    // of the ink is checked against the box. One test over every formula rather than a theory: mutation
+    // testing does not map theory cases whose data holds backslashes back to their test.
     [AvaloniaFact]
-    public void Draw_keeps_the_whole_formula()
+    public void Draw_keeps_the_whole_formula_in_its_box()
     {
         string[] formulas =
         [
@@ -141,75 +93,100 @@ public class MathFormulaRendererTests
             @"\int_0^1 f(x)\,dx",
             @"\begin{pmatrix} a & b \\ c & d \end{pmatrix}",
         ];
-        var color = SKColor.Parse("#27272A");
         foreach (var latex in formulas)
         {
-            var painter = new MathPainter { LaTeX = latex, FontSize = 16f, TextColor = color, DisplayErrorInline = true };
-            var size = painter.Measure().Size;
-            const int margin = 8;
-            using var roomy = new SKBitmap(new SKImageInfo(
-                (int)System.Math.Ceiling(size.Width) + margin, (int)System.Math.Ceiling(size.Height) + margin,
-                SKColorType.Bgra8888, SKAlphaType.Premul));
-            using (var canvas = new SKCanvas(roomy))
-            {
-                canvas.Clear(SKColors.Transparent);
-                painter.Draw(canvas, CSharpMath.Rendering.FrontEnd.TextAlignment.TopLeft);
-            }
+            var measure = new FormulaPainter { LaTeX = latex, FontSize = 16f, DisplayErrorInline = true }.Measure().Size;
 
-            using var drawn = MathFormulaRenderer.Draw(latex, color, 16f);
+            var picture = MathFormulaRenderer.Draw(latex, Colors.Black, 16f);
 
-            Assert.Equal(((int)System.Math.Ceiling(size.Width), (int)System.Math.Ceiling(size.Height)), (drawn.Width, drawn.Height));
-            var inkBottom = -1;
-            var inkRight = -1;
-            for (var y = 0; y < roomy.Height; y++)
-            {
-                for (var x = 0; x < roomy.Width; x++)
-                {
-                    if (roomy.GetPixel(x, y).Alpha == 0)
-                        continue;
-                    inkBottom = System.Math.Max(inkBottom, y);
-                    inkRight = System.Math.Max(inkRight, x);
-                }
-            }
-            Assert.True(inkBottom < drawn.Height, $"Ink reaches row {inkBottom} of a {drawn.Height} px high bitmap for {latex}");
-            Assert.True(inkRight < drawn.Width, $"Ink reaches column {inkRight} of a {drawn.Width} px wide bitmap for {latex}");
-            Assert.True(Region(roomy, drawn.Width, drawn.Height).AsSpan().SequenceEqual(Region(drawn, drawn.Width, drawn.Height)),
-                $"Pixels differ for {latex}");
+            Assert.Equal(new Size(System.Math.Ceiling(measure.Width), System.Math.Ceiling(measure.Height)), picture.Size);
+            var ink = picture.Drawing.GetBounds();
+            Assert.True(ink.Width > 0 && ink.Height > 0, $"Nothing drawn for {latex}");
+            Assert.True(ink.X > -0.01 && ink.Y > -0.01, $"Ink {ink} starts outside the box of {latex}");
         }
     }
 
-    // The top-left width × height pixels of a bitmap, row by row.
-    private static byte[] Region(SKBitmap source, int width, int height)
+    [AvaloniaFact]
+    public void Draw_gives_an_empty_formula_a_box_of_one_pixel()
     {
-        var pixels = source.GetPixelSpan();
-        var region = new byte[width * height * 4];
-        for (var y = 0; y < height; y++)
-            pixels.Slice(y * source.RowBytes, width * 4).CopyTo(region.AsSpan(y * width * 4));
-        return region;
-    }
+        var picture = MathFormulaRenderer.Draw("", Colors.Black, 16f);
 
-    // The PNG round trip unpremultiplies and premultiplies again, which on ARM (macOS CI) moves the
-    // edge pixels of a glyph by a few levels out of 255; a missing or miscoloured formula is off by far more.
-    private static int MaxDelta(ReadOnlySpan<byte> expected, ReadOnlySpan<byte> actual)
-    {
-        Assert.Equal(expected.Length, actual.Length);
-        var max = 0;
-        for (var i = 0; i < expected.Length; i++)
-            max = System.Math.Max(max, System.Math.Abs(expected[i] - actual[i]));
-        return max;
+        Assert.Equal(new Size(1, 1), picture.Size);
     }
 
     [AvaloniaFact]
     public void Draw_draws_formulas_in_their_colour_and_size()
     {
-        using var dark = MathFormulaRenderer.Draw("x", SKColors.Black, 16f);
-        using var light = MathFormulaRenderer.Draw("x", SKColors.White, 16f);
-        using var large = MathFormulaRenderer.Draw("x", SKColors.Black, 32f);
+        var dark = MathFormulaRenderer.Draw(@"\frac{x}{y}", Colors.Black, 16f);
+        var light = MathFormulaRenderer.Draw(@"\frac{x}{y}", Colors.White, 16f);
+        var large = MathFormulaRenderer.Draw(@"\frac{x}{y}", Colors.Black, 32f);
 
-        Assert.Contains(dark.GetPixelSpan().ToArray(), b => b != 0);
-        Assert.False(dark.GetPixelSpan().SequenceEqual(light.GetPixelSpan()));
-        Assert.True(large.Width > dark.Width);
+        Assert.All(Colours(dark.Drawing), colour => Assert.Equal(Colors.Black, colour));
+        Assert.All(Colours(light.Drawing), colour => Assert.Equal(Colors.White, colour));
+        // Two glyphs and the fraction bar
+        Assert.Equal(3, Shapes(dark.Drawing).Count);
+        Assert.True(large.Size.Width > dark.Size.Width);
+        Assert.True(large.Drawing.GetBounds().Height > dark.Drawing.GetBounds().Height);
     }
+
+    [AvaloniaFact]
+    public void Draw_keeps_the_colours_the_formula_sets()
+    {
+        var picture = MathFormulaRenderer.Draw(@"\color{red}{x} + y", Colors.Black, 16f);
+
+        Assert.Equal([Colors.Black, Colors.Red], Colours(picture.Drawing).Distinct().OrderBy(colour => colour.ToUInt32()).ToArray());
+    }
+
+    [AvaloniaFact]
+    public void Draw_shows_malformed_latex_as_an_error_message()
+    {
+        var error = MathFormulaRenderer.Draw(@"\frac{", Colors.Black, 16f);
+        var formula = MathFormulaRenderer.Draw(@"x", Colors.Black, 16f);
+
+        Assert.True(error.Size.Width > 5 * formula.Size.Width);
+        Assert.DoesNotContain(Colors.Black, Colours(error.Drawing));
+    }
+
+    [AvaloniaFact]
+    public void A_picture_draws_its_formula_from_the_source_rectangle_into_the_destination_one()
+    {
+        var picture = MathFormulaRenderer.Draw(@"x^2", Colors.Black, 16f);
+        var ink = picture.Drawing.GetBounds();
+        var target = new DrawingGroup();
+
+        using (var context = target.Open())
+            picture.Draw(context, new Rect(picture.Size), new Rect(new Point(5, 7), picture.Size * 2));
+
+        var drawn = target.GetBounds();
+        Assert.Equal(5 + 2 * ink.X, drawn.X, 3);
+        Assert.Equal(7 + 2 * ink.Y, drawn.Y, 3);
+        Assert.Equal(2 * ink.Width, drawn.Width, 3);
+        Assert.Equal(2 * ink.Height, drawn.Height, 3);
+    }
+
+    [AvaloniaFact]
+    public void A_picture_draws_nothing_from_an_empty_source_rectangle()
+    {
+        var picture = MathFormulaRenderer.Draw(@"x^2", Colors.Black, 16f);
+        var target = new DrawingGroup();
+
+        using (var context = target.Open())
+            picture.Draw(context, default, new Rect(picture.Size));
+
+        Assert.Empty(Shapes(target));
+    }
+
+    // The geometries a drawing holds, in nested groups or not.
+    private static List<GeometryDrawing> Shapes(Drawing drawing) => drawing switch
+    {
+        DrawingGroup group => group.Children.SelectMany(Shapes).ToList(),
+        GeometryDrawing shape => [shape],
+        _ => [],
+    };
+
+    // The colour each shape of a drawing is filled or stroked with.
+    private static IEnumerable<Color> Colours(Drawing drawing) =>
+        Shapes(drawing).Select(shape => ((ISolidColorBrush)(shape.Brush ?? shape.Pen!.Brush!)).Color);
 
     [AvaloniaTheory]
     [InlineData(false, "#27272A")]
@@ -218,6 +195,6 @@ public class MathFormulaRendererTests
     {
         using var theme = new ThemeScope(dark ? ThemeVariant.Dark : ThemeVariant.Light);
 
-        Assert.Equal(SKColor.Parse(expected), MathFormulaRenderer.GetThemeTextColor());
+        Assert.Equal(Color.Parse(expected), MathFormulaRenderer.GetThemeTextColor());
     }
 }
