@@ -4,7 +4,6 @@
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
-using Avalonia.Headless.XUnit;
 
 using MarkView.Avalonia.Math.Parsing;
 using MarkView.Avalonia.Rendering;
@@ -35,7 +34,7 @@ public class StreamingHealingTests
             .ToList();
     }
 
-    [AvaloniaFact]
+    [Test]
     public async Task Open_bracket_formula_renders_as_a_formula_while_streaming()
     {
         var viewer = new MarkdownViewer().UseMath();
@@ -52,7 +51,7 @@ public class StreamingHealingTests
     /// full name, since the core does not reference this package: renaming or moving the type would
     /// silently stop the healing of <c>\(</c> and <c>\[</c>.
     /// </summary>
-    [AvaloniaFact]
+    [Test]
     public void Bracket_extension_keeps_the_name_the_core_healer_looks_for() =>
         Assert.Equal("MarkView.Avalonia.Math.Parsing.BracketMathExtension", typeof(BracketMathExtension).FullName);
 }

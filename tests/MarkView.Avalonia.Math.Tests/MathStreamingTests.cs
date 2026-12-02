@@ -3,7 +3,6 @@
 
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
-using Avalonia.Headless.XUnit;
 using Avalonia.LogicalTree;
 
 using Markdig;
@@ -36,10 +35,10 @@ public class MathStreamingTests
         return renderer.RootPanel;
     }
 
-    [AvaloniaTheory]
-    [InlineData("$$\nx^2")]
-    [InlineData("$$\nx^2\n$$")]
-    [InlineData("\\[\nx^2\n\\]")]
+    [Test]
+    [Arguments("$$\nx^2")]
+    [Arguments("$$\nx^2\n$$")]
+    [Arguments("\\[\nx^2\n\\]")]
     public void Provisional_math_block_renders_as_a_code_block(string markdown)
     {
         var child = Assert.Single(Render(markdown, provisional: true).Children);
@@ -49,9 +48,9 @@ public class MathStreamingTests
         Assert.DoesNotContain(container.GetLogicalDescendants().OfType<Border>(), b => b.Classes.Contains("markdown-math-block"));
     }
 
-    [AvaloniaTheory]
-    [InlineData(true)]
-    [InlineData(false)]
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
     public void Provisional_math_block_renders_as_a_code_block_with_mermaid_registered(bool mermaidFirst)
     {
         var pipeline = new MarkdownPipelineBuilder().UseMathematics().UseMathBracketDelimiters().Build();
@@ -71,21 +70,21 @@ public class MathStreamingTests
         Assert.DoesNotContain(container.GetLogicalDescendants().OfType<Border>(), b => b.Classes.Contains("markdown-math-block"));
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Math_block_before_the_tail_renders_the_formula_while_streaming()
     {
         var child = Assert.Single(Render("$$\nx^2\n$$", provisional: false).Children);
         Assert.Contains("markdown-math-block", MathBlockAssert.MathBorder(child).Classes);
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Provisional_math_block_renders_the_formula_when_no_other_renderer_accepts_it()
     {
         var child = Assert.Single(Render("$$\nx^2", provisional: true, withCodeBlockRenderer: false).Children);
         Assert.Contains("markdown-math-block", MathBlockAssert.MathBorder(child).Classes);
     }
 
-    [AvaloniaFact]
+    [Test]
     public async Task Math_block_renders_the_formula_once_its_block_closes()
     {
         var viewer = new MarkdownViewer().UseMath();

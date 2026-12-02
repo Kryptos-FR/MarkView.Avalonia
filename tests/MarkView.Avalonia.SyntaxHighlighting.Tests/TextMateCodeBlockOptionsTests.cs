@@ -3,7 +3,6 @@
 
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
-using Avalonia.Headless.XUnit;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Styling;
@@ -45,11 +44,11 @@ public class TextMateCodeBlockOptionsTests
             .Select(r => r.IsSet(TextElement.ForegroundProperty) ? r.Foreground!.ToString()! : "")
             .ToArray();
 
-    [AvaloniaTheory]
-    [InlineData(true, false, double.PositiveInfinity)]
-    [InlineData(false, true, double.PositiveInfinity)]
-    [InlineData(false, false, 60)]
-    [InlineData(true, true, 60)]
+    [Test]
+    [Arguments(true, false, double.PositiveInfinity)]
+    [Arguments(false, true, double.PositiveInfinity)]
+    [Arguments(false, false, 60)]
+    [Arguments(true, true, 60)]
     public void Highlighted_code_gets_the_code_block_options(bool lineNumbers, bool wrap, double maxHeight)
     {
         var (_, border) = Render(lineNumbers, wrap, maxHeight);
@@ -63,7 +62,7 @@ public class TextMateCodeBlockOptionsTests
         Assert.Contains("language-csharp", border.Classes);
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Theme_switch_recolours_line_numbered_scrolling_code_in_place()
     {
         using var theme = new ThemeScope(ThemeVariant.Light);
@@ -89,7 +88,7 @@ public class TextMateCodeBlockOptionsTests
         }
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Selecting_everything_copies_highlighted_code_without_its_line_numbers()
     {
         var viewer = new MarkdownViewer

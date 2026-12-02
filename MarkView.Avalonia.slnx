@@ -7,6 +7,7 @@
     <Project Path="src/MarkView.Avalonia.Math/MarkView.Avalonia.Math.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Avalonia.Headless.TUnit/Avalonia.Headless.TUnit.csproj" />
     <Project Path="tests/MarkView.Avalonia.Tests/MarkView.Avalonia.Tests.csproj" />
     <Project Path="tests/MarkView.Avalonia.SyntaxHighlighting.Tests/MarkView.Avalonia.SyntaxHighlighting.Tests.csproj" />
     <Project Path="tests/MarkView.Avalonia.Svg.Tests/MarkView.Avalonia.Svg.Tests.csproj" />

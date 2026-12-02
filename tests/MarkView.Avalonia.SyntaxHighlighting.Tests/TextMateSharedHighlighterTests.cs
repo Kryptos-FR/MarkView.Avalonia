@@ -3,7 +3,6 @@
 
 using System.Runtime.CompilerServices;
 
-using Avalonia.Headless.XUnit;
 using MarkView.Avalonia.Extensions;
 using MarkView.Avalonia.Rendering;
 using TextMateSharp.Grammars;
@@ -21,7 +20,7 @@ public class TextMateSharedHighlighterTests
         return renderer.CodeHighlighter;
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Extensions_with_the_same_themes_share_one_highlighter()
     {
         var first = new TextMateExtension(ThemeName.Monokai, ThemeName.QuietLight);
@@ -35,7 +34,7 @@ public class TextMateSharedHighlighterTests
         GC.KeepAlive(first);
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Viewers_using_the_same_themes_share_one_highlighter()
     {
         var first = new MarkdownViewer().UseTextMateHighlighting();
@@ -44,7 +43,7 @@ public class TextMateSharedHighlighterTests
         Assert.Same(Registered((TextMateExtension)first.Extensions[0]), Registered((TextMateExtension)second.Extensions[0]));
     }
 
-    [Fact]
+    [Test]
     public void Each_pair_of_themes_has_its_own_highlighter()
     {
         var plus = TextMateExtension.GetSharedHighlighter(ThemeName.DarkPlus, ThemeName.LightPlus);
@@ -57,7 +56,7 @@ public class TextMateSharedHighlighterTests
         Assert.Same(plus, TextMateExtension.GetSharedHighlighter(ThemeName.DarkPlus, ThemeName.LightPlus));
     }
 
-    [Fact]
+    [Test]
     public void A_highlighter_no_extension_uses_is_released()
     {
         var released = Unused();

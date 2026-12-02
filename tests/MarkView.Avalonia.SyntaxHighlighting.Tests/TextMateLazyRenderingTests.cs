@@ -3,7 +3,6 @@
 
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
-using Avalonia.Headless.XUnit;
 using Avalonia.LogicalTree;
 
 using Markdig;
@@ -37,7 +36,7 @@ public class TextMateLazyRenderingTests
     private static bool IsColoured(TextBlock code) =>
         code.Inlines!.OfType<Run>().Any(r => r.IsSet(TextElement.ForegroundProperty));
 
-    [AvaloniaFact]
+    [Test]
     public void Block_far_below_the_visible_area_is_plain_text_until_scrolled_near()
     {
         var root = Render(Code);
@@ -62,7 +61,7 @@ public class TextMateLazyRenderingTests
         }
     }
 
-    [AvaloniaFact]
+    [Test]
     public async Task Streamed_code_block_is_coloured_as_it_grows()
     {
         var viewer = new MarkdownViewer().UseTextMateHighlighting();

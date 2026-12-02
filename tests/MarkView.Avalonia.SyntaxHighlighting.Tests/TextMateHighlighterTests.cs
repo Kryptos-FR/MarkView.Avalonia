@@ -3,7 +3,6 @@
 
 using System.Collections.ObjectModel;
 
-using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Avalonia.Styling;
 
@@ -16,7 +15,7 @@ namespace MarkView.Avalonia.SyntaxHighlighting.Tests;
 
 public class TextMateHighlighterTests
 {
-    [Fact]
+    [Test]
     public void Highlight_returns_null_for_unknown_language()
     {
         var highlighter = new TextMateHighlighter();
@@ -24,7 +23,7 @@ public class TextMateHighlighterTests
         Assert.Null(result);
     }
 
-    [Fact]
+    [Test]
     public void Highlight_returns_tokens_for_csharp()
     {
         var highlighter = new TextMateHighlighter();
@@ -36,7 +35,7 @@ public class TextMateHighlighterTests
         Assert.Equal("var x = 1;", string.Concat(tokens.Select(t => t.Text)));
     }
 
-    [Fact]
+    [Test]
     public void Highlight_returns_tokens_for_json()
     {
         var highlighter = new TextMateHighlighter();
@@ -45,7 +44,7 @@ public class TextMateHighlighterTests
         Assert.Equal("{\"key\": 42}", string.Concat(result!.Select(t => t.Text)));
     }
 
-    [Fact]
+    [Test]
     public void Highlight_accepts_null_language_and_returns_null()
     {
         var highlighter = new TextMateHighlighter();
@@ -53,7 +52,7 @@ public class TextMateHighlighterTests
         Assert.Null(result);
     }
 
-    [Fact]
+    [Test]
     public void Highlight_with_DarkPlus_theme_produces_colored_tokens()
     {
         var highlighter = new TextMateHighlighter(ThemeName.DarkPlus);
@@ -63,7 +62,7 @@ public class TextMateHighlighterTests
         Assert.Contains(result!, t => t.Foreground != null);
     }
 
-    [Fact]
+    [Test]
     public void Highlight_tokens_cover_the_line_exactly_without_empty_tokens()
     {
         const string line = "var x = 1; // done";
@@ -73,7 +72,7 @@ public class TextMateHighlighterTests
         Assert.Equal(line, string.Concat(tokens.Select(t => t.Text)));
     }
 
-    [Fact]
+    [Test]
     public void Highlight_empty_line_returns_no_tokens()
     {
         var tokens = new TextMateHighlighter(ThemeName.DarkPlus).Highlight(ReadOnlyMemory<char>.Empty, "csharp");
@@ -82,7 +81,7 @@ public class TextMateHighlighterTests
         Assert.Empty(tokens);
     }
 
-    [Fact]
+    [Test]
     public void Highlight_returns_the_same_read_only_tokens_for_a_line_seen_before()
     {
         var highlighter = new TextMateHighlighter();
@@ -95,7 +94,7 @@ public class TextMateHighlighterTests
         Assert.NotSame(first, highlighter.Highlight("var x = 1;".AsMemory(), "javascript"));
     }
 
-    [Fact]
+    [Test]
     public void HighlightBoth_returns_the_same_tokens_for_a_line_seen_before()
     {
         var highlighter = new DualThemeTextMateHighlighter(ThemeName.DarkPlus, ThemeName.LightPlus);
@@ -110,7 +109,7 @@ public class TextMateHighlighterTests
 
     private static Color? ColourOf(IBrush? brush) => (brush as ISolidColorBrush)?.Color;
 
-    [Fact]
+    [Test]
     public void Highlight_carries_a_block_comment_on_to_the_next_line()
     {
         var highlighter = new TextMateHighlighter(ThemeName.DarkPlus);
@@ -137,7 +136,7 @@ public class TextMateHighlighterTests
         Assert.Same(after, highlighter.Highlight("int z;".AsMemory(), "csharp", ref again));
     }
 
-    [Fact]
+    [Test]
     public void Highlight_without_a_state_reads_the_line_as_the_first_of_a_block()
     {
         var highlighter = new TextMateHighlighter(ThemeName.DarkPlus);
@@ -155,7 +154,7 @@ public class TextMateHighlighterTests
         Assert.Same(inComment, state);
     }
 
-    [Fact]
+    [Test]
     public void Highlight_leaves_the_state_alone_for_an_unknown_language()
     {
         var highlighter = new TextMateHighlighter(ThemeName.DarkPlus);
@@ -166,7 +165,7 @@ public class TextMateHighlighterTests
         Assert.Equal("state", state);
     }
 
-    [Fact]
+    [Test]
     public void HighlightBoth_carries_a_block_comment_on_to_the_next_line()
     {
         var highlighter = new DualThemeTextMateHighlighter(ThemeName.DarkPlus, ThemeName.LightPlus);
@@ -185,7 +184,7 @@ public class TextMateHighlighterTests
         Assert.Equal(state, again);
     }
 
-    [Fact]
+    [Test]
     public void HighlightVariant_carries_the_state_across_both_themes()
     {
         var highlighter = new DualThemeTextMateHighlighter(ThemeName.DarkPlus, ThemeName.LightPlus);
@@ -198,9 +197,9 @@ public class TextMateHighlighterTests
         Assert.Equal(ColourOf(both[^1].Light), ColourOf(Assert.Single(inside).Foreground));
     }
 
-    [AvaloniaTheory]
-    [InlineData(true)]
-    [InlineData(false)]
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
     public void Dual_theme_Highlight_carries_the_state_on_in_the_current_theme(bool dark)
     {
         using var theme = new ThemeScope(dark ? ThemeVariant.Dark : ThemeVariant.Light);

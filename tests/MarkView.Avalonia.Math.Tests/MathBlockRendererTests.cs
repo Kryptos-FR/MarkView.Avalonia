@@ -4,7 +4,6 @@
 using Avalonia;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
-using Avalonia.Headless.XUnit;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
@@ -31,7 +30,7 @@ public class MathBlockRendererTests
         return renderer.RootPanel;
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Math_block_renders_border_with_math_block_class()
     {
         var result = Render("$$\nx^2\n$$");
@@ -39,7 +38,7 @@ public class MathBlockRendererTests
         Assert.Contains("markdown-math-block", border.Classes);
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Math_block_image_is_named_by_its_TeX_source()
     {
         var border = MathBlockAssert.MathBorder(Assert.Single(Render("$$\nx^2\n$$").Children));
@@ -48,7 +47,7 @@ public class MathBlockRendererTests
         Assert.Equal("x^2", peer.GetName());
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Math_block_border_contains_image()
     {
         var result = Render("$$\nx^2\n$$");
@@ -56,7 +55,7 @@ public class MathBlockRendererTests
         Assert.IsType<Image>(border.Child);
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Math_block_image_has_non_null_bitmap_source()
     {
         var result = Render("$$\nx^2\n$$");
@@ -65,7 +64,7 @@ public class MathBlockRendererTests
         Assert.NotNull(image.Source);
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Math_block_with_pathologically_nested_braces_falls_back_instead_of_crashing()
     {
         var nested = new string('{', 60) + "x" + new string('}', 60); // 60 > MaxBraceNestingDepth (50) — throws before ever touching CSharpMath
@@ -83,7 +82,7 @@ public class MathBlockRendererTests
     private static Image BlockImage(StackPanel root) =>
         Assert.IsType<Image>(MathBlockAssert.MathBorder(Assert.Single(root.Children)).Child);
 
-    [AvaloniaFact]
+    [Test]
     public void Theme_switch_re_bakes_the_formula_image()
     {
         using var theme = new ThemeScope(ThemeVariant.Light);
@@ -108,7 +107,7 @@ public class MathBlockRendererTests
         }
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Never_attached_block_does_not_re_bake_on_theme_change()
     {
         using var theme = new ThemeScope(ThemeVariant.Light);
@@ -120,7 +119,7 @@ public class MathBlockRendererTests
         Assert.Same(before, image.Source);
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Empty_math_block_renders_an_image_without_a_fallback()
     {
         var border = MathBlockAssert.MathBorder(Assert.Single(Render("""
@@ -132,7 +131,7 @@ public class MathBlockRendererTests
         Assert.Contains("markdown-math-block", border.Classes);
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Unrelated_application_property_change_does_not_re_bake()
     {
         var app = Application.Current!;
@@ -150,7 +149,7 @@ public class MathBlockRendererTests
         }
     }
 
-    [AvaloniaFact]
+    [Test]
     public async Task Block_detached_during_a_theme_switch_re_bakes_on_reattach()
     {
         using var theme = new ThemeScope(ThemeVariant.Light);
@@ -176,7 +175,7 @@ public class MathBlockRendererTests
         }
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Fallback_shows_the_error_message_and_the_full_multi_line_source()
     {
         var nested = new string('{', 60) + "x" + new string('}', 60);

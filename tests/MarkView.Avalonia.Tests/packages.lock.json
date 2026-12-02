@@ -76,16 +76,6 @@
           "HarfBuzzSharp.NativeAssets.WebAssembly": "8.3.1.3"
         }
       },
-      "Avalonia.Headless": {
-        "type": "Transitive",
-        "resolved": "12.2.1",
-        "contentHash": "yJ0oD8NXmoatTN7hXFh/pMFyu+eIFo8uyMZpqr3+Q0eGRx5bFd/0UavRgBvOjF2zZHLZy/7VLDAuo5chVk0sTg==",
-        "dependencies": {
-          "Avalonia": "12.2.1",
-          "Avalonia.Fonts.Inter": "12.2.1",
-          "Avalonia.HarfBuzz": "12.2.1"
-        }
-      },
       "Avalonia.Remote.Protocol": {
         "type": "Transitive",
         "resolved": "12.2.1",
@@ -203,11 +193,6 @@
         "resolved": "1.27.0",
         "contentHash": "y/pxIQaLvk/kxAoDkZW9GnHLCEqzwl5TW0vtX3pweyQpjizB9y3DXhb9pkw2dGeUqhLjsxvvJM1k89JowU6z3g=="
       },
-      "xunit.v3.assert": {
-        "type": "Transitive",
-        "resolved": "3.2.2",
-        "contentHash": "BPciBghgEEaJN/JG00QfCYDfEfnLgQhfnYEy+j1izoeHVNYd5+3Wm8GJ6JgYysOhpBPYGE+sbf75JtrRc7jrdA=="
-      },
       "xunit.v3.common": {
         "type": "Transitive",
         "resolved": "3.2.2",
@@ -282,6 +267,17 @@
           "Avalonia": "12.2.1"
         }
       },
+      "Avalonia.Headless": {
+        "type": "CentralTransitive",
+        "requested": "[12.2.1, )",
+        "resolved": "12.2.1",
+        "contentHash": "yJ0oD8NXmoatTN7hXFh/pMFyu+eIFo8uyMZpqr3+Q0eGRx5bFd/0UavRgBvOjF2zZHLZy/7VLDAuo5chVk0sTg==",
+        "dependencies": {
+          "Avalonia": "12.2.1",
+          "Avalonia.Fonts.Inter": "12.2.1",
+          "Avalonia.HarfBuzz": "12.2.1"
+        }
+      },
       "HarfBuzzSharp.NativeAssets.WebAssembly": {
         "type": "CentralTransitive",
         "requested": "[14.4.0, )",
@@ -293,6 +289,12 @@
         "requested": "[1.6.0, )",
         "resolved": "1.6.0",
         "contentHash": "rJEpDfPM8wrfXUgkNejjg2bJN9bciy44uVyRwKUI+92CnSmbaLeJTLPYcCdvgM4RFsKrhs8d2H2hO78yZpMl3g=="
+      },
+      "xunit.v3.assert": {
+        "type": "CentralTransitive",
+        "requested": "[3.2.2, )",
+        "resolved": "3.2.2",
+        "contentHash": "BPciBghgEEaJN/JG00QfCYDfEfnLgQhfnYEy+j1izoeHVNYd5+3Wm8GJ6JgYysOhpBPYGE+sbf75JtrRc7jrdA=="
       }
     }
   }

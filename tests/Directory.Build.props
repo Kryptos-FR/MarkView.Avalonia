@@ -1,14 +1,26 @@
 <Project>
   <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" Condition="'' != $([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
-  <ItemGroup>
+  <!--
+    Item conditions are evaluated after every property, so a test project can opt into TUnit by
+    setting <UseTUnit>true</UseTUnit> in its own .csproj, and the support library opts out of the
+    test packages with <IsTestSupportLibrary>true</IsTestSupportLibrary>.
+  -->
+  <ItemGroup Condition="'$(UseTUnit)' != 'true' and '$(IsTestSupportLibrary)' != 'true'">
     <PackageReference Include="Avalonia.Headless.XUnit" />
-    <PackageReference Include="Avalonia.Themes.Fluent" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
-    <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
-    <PackageReference Include="SkiaSharp.NativeAssets.Linux" />
     <PackageReference Include="xunit.v3.mtp-v2" />
   </ItemGroup>
-  <ItemGroup>
+  <ItemGroup Condition="'$(UseTUnit)' == 'true'">
+    <PackageReference Include="TUnit.Core" />
+    <PackageReference Include="TUnit.Engine" />
+    <!-- The tests keep xUnit's assertions, so only the runner changes. -->
+    <PackageReference Include="xunit.v3.assert" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)Avalonia.Headless.TUnit/Avalonia.Headless.TUnit.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(IsTestSupportLibrary)' != 'true'">
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux" />
     <Compile Include="$(MSBuildThisFileDirectory)Shared\**\*.cs" LinkBase="Shared" />
   </ItemGroup>
 </Project>

@@ -3,7 +3,6 @@
 
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
-using Avalonia.Headless.XUnit;
 using Avalonia.Styling;
 
 using Markdig;
@@ -60,7 +59,7 @@ public class MathLazyRenderingTests
         Assert.IsType<Image>(Assert.Single(Assert.IsType<MarkdownSelectableTextBlock>(Assert.Single(root.Children))
             .Inlines!.OfType<InlineUIContainer>()).Child);
 
-    [AvaloniaFact]
+    [Test]
     public void Block_far_below_the_visible_area_is_baked_once_scrolled_near()
     {
         var root = Render("$$\nx^2\n$$");
@@ -74,7 +73,7 @@ public class MathLazyRenderingTests
         Assert.NotNull(image.Source);
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Block_in_view_is_baked_before_it_is_first_rendered()
     {
         var root = Render("$$\nx^2\n$$");
@@ -92,7 +91,7 @@ public class MathLazyRenderingTests
         }
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Block_is_not_baked_by_a_theme_switch_before_it_came_near_but_follows_the_theme_after()
     {
         using var theme = new ThemeScope(ThemeVariant.Light);
@@ -111,7 +110,7 @@ public class MathLazyRenderingTests
         Assert.NotSame(baked, image.Source);
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Block_over_the_safety_limits_shows_its_fallback_once_near()
     {
         var root = Render($"$$\n{new string('{', 60)}x{new string('}', 60)}\n$$");
@@ -124,7 +123,7 @@ public class MathLazyRenderingTests
         Assert.Contains("markdown-math-fallback", border.Classes);
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Inline_formula_far_below_the_visible_area_is_baked_once_scrolled_near()
     {
         var root = Render("Einstein said $E=mc^2$ once.");
@@ -137,7 +136,7 @@ public class MathLazyRenderingTests
         Assert.NotNull(image.Source);
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Inline_formula_is_not_baked_by_a_theme_switch_before_it_came_near_but_follows_the_theme_after()
     {
         using var theme = new ThemeScope(ThemeVariant.Light);
@@ -156,7 +155,7 @@ public class MathLazyRenderingTests
         Assert.NotSame(baked, image.Source);
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Inline_formula_over_the_safety_limits_becomes_plain_text_at_once()
     {
         var source = $"{new string('{', 60)}x{new string('}', 60)}";

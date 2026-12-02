@@ -1,7 +1,6 @@
 // Copyright (c) Nicolas Musset
 // Distributed under the MIT license. See the LICENSE.md file in the project root for more information.
 
-using Avalonia.Headless.XUnit;
 
 using Xunit;
 
@@ -9,7 +8,7 @@ namespace MarkView.Avalonia.Math.Tests;
 
 public class MarkdownViewerDefaultsExtensionsTests
 {
-    [AvaloniaFact]
+    [Test]
     public void AddMath_adds_MathExtension_to_defaults()
     {
         using var _ = new MarkdownViewerDefaultsMathScope();

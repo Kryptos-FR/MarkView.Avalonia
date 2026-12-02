@@ -3,7 +3,6 @@
 
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
-using Avalonia.Headless.XUnit;
 
 using MarkView.Avalonia.Tests.Shared;
 
@@ -13,9 +12,9 @@ namespace MarkView.Avalonia.SyntaxHighlighting.Tests;
 
 public class TextMateFenceRendererTests
 {
-    [AvaloniaTheory]
-    [InlineData(true)]
-    [InlineData(false)]
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
     public void Fence_renderer_wins_over_highlighting_and_other_languages_stay_highlighted(bool fenceRendererFirst)
     {
         var viewer = new MarkdownViewer();

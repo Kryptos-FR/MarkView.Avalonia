@@ -1,7 +1,6 @@
 // Copyright (c) Nicolas Musset
 // Distributed under the MIT license. See the LICENSE.md file in the project root for more information.
 
-using Avalonia.Headless.XUnit;
 using TextMateSharp.Grammars;
 using Xunit;
 
@@ -9,7 +8,7 @@ namespace MarkView.Avalonia.SyntaxHighlighting.Tests;
 
 public class MarkdownViewerDefaultsExtensionsTests
 {
-    [AvaloniaFact]
+    [Test]
     public void AddTextMateHighlighting_adds_TextMateExtension_to_defaults()
     {
         using var _ = new MarkdownViewerDefaultsSyntaxScope();
@@ -19,7 +18,7 @@ public class MarkdownViewerDefaultsExtensionsTests
         Assert.Single(MarkdownViewerDefaults.Extensions.OfType<TextMateExtension>());
     }
 
-    [AvaloniaFact]
+    [Test]
     public void AddTextMateHighlighting_with_custom_themes_adds_TextMateExtension()
     {
         using var _ = new MarkdownViewerDefaultsSyntaxScope();

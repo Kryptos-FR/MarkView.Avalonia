@@ -3,7 +3,6 @@
 
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
-using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Markdig;
@@ -31,7 +30,7 @@ public class TextMateCodeBlockRendererTests
         return renderer.RootPanel;
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Highlighted_block_gets_the_code_block_toolbar()
     {
         var result = Render("```csharp\nvar x = 1;\n```");
@@ -43,7 +42,7 @@ public class TextMateCodeBlockRendererTests
         Assert.Same(CodeBlockAssert.CodeBorder(container), container.Children[1]);
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Fenced_csharp_block_renders_as_Border_with_TextBlock()
     {
         var result = Render("```csharp\nvar x = 1;\n```");
@@ -54,7 +53,7 @@ public class TextMateCodeBlockRendererTests
         Assert.NotEmpty(textBlock.Inlines);
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Fenced_csharp_block_produces_coloured_Runs()
     {
         var result = Render("```csharp\nvar x = 1;\n```");
@@ -66,7 +65,7 @@ public class TextMateCodeBlockRendererTests
         Assert.Contains(runs, r => r.Foreground != null);
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Fenced_block_with_unknown_language_falls_back_to_plain_runs()
     {
         var result = Render("```notareallanguage\nsome code\n```");
@@ -77,7 +76,7 @@ public class TextMateCodeBlockRendererTests
         Assert.Equal("some code", string.Concat(runs.Select(r => r.Text)));
     }
 
-    [AvaloniaFact]
+    [Test]
     public void TextMateExtension_Register_sets_CodeHighlighter_on_renderer()
     {
         var renderer = new AvaloniaRenderer();
@@ -86,7 +85,7 @@ public class TextMateCodeBlockRendererTests
         Assert.NotNull(renderer.CodeHighlighter);
     }
 
-    [AvaloniaFact]
+    [Test]
     public void UseTextMateHighlighting_wires_extension_on_viewer()
     {
         var viewer = new MarkdownViewer();
@@ -95,7 +94,7 @@ public class TextMateCodeBlockRendererTests
         Assert.IsType<TextMateExtension>(viewer.Extensions[0]);
     }
 
-    [AvaloniaFact]
+    [Test]
     public void TextMateExtension_Register_sets_theme_aware_CodeHighlighter()
     {
         var renderer = new AvaloniaRenderer();
@@ -103,7 +102,7 @@ public class TextMateCodeBlockRendererTests
         Assert.IsAssignableFrom<IThemeAwareCodeHighlighter>(renderer.CodeHighlighter);
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Theme_aware_highlighter_returns_tokens_for_both_variants()
     {
         var renderer = new AvaloniaRenderer();
@@ -119,7 +118,7 @@ public class TextMateCodeBlockRendererTests
         Assert.NotEmpty(lightTokens);
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Dark_and_light_variants_produce_different_token_colours()
     {
         var renderer = new AvaloniaRenderer();
@@ -142,7 +141,7 @@ public class TextMateCodeBlockRendererTests
         return (border, Assert.IsType<TextBlock>(border.Child));
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Fenced_block_gets_language_class_and_no_wrapping()
     {
         var (border, text) = SingleCodeBlock(Render("""
@@ -155,7 +154,7 @@ public class TextMateCodeBlockRendererTests
         Assert.Equal(TextWrapping.NoWrap, text.TextWrapping);
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Code_block_keeps_no_wrapping_against_a_wrapping_style()
     {
         var root = Render("""
@@ -183,7 +182,7 @@ public class TextMateCodeBlockRendererTests
         }
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Indented_code_block_gets_no_language_class()
     {
         var (border, _) = SingleCodeBlock(Render("    var x = 1;"));
@@ -192,7 +191,7 @@ public class TextMateCodeBlockRendererTests
         Assert.DoesNotContain(border.Classes, c => c.StartsWith("language-", StringComparison.Ordinal));
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Empty_fenced_block_renders_without_inlines()
     {
         var (border, text) = SingleCodeBlock(Render("""
@@ -204,7 +203,7 @@ public class TextMateCodeBlockRendererTests
         Assert.True(text.Inlines is null || text.Inlines.Count == 0);
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Lines_are_separated_by_exactly_one_line_end()
     {
         var (_, text) = SingleCodeBlock(Render("""
@@ -218,7 +217,7 @@ public class TextMateCodeBlockRendererTests
         Assert.Equal("int a;\nint b;", string.Concat(text.Inlines!.OfType<Run>().Select(r => r.Text)));
     }
 
-    [AvaloniaFact]
+    [Test]
     public void A_block_comment_over_several_lines_is_coloured_as_a_comment_throughout()
     {
         using var theme = new ThemeScope(ThemeVariant.Dark);
@@ -241,7 +240,7 @@ public class TextMateCodeBlockRendererTests
         Assert.NotEqual(comment, ((ISolidColorBrush)after.Foreground!).Color);
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Tokens_without_colour_leave_run_foreground_unset()
     {
         var pipeline = new MarkdownPipelineBuilder().Build();
@@ -266,7 +265,7 @@ public class TextMateCodeBlockRendererTests
             [(line.ToString(), null)];
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Register_replaces_the_default_code_block_renderer()
     {
         var renderer = new AvaloniaRenderer();

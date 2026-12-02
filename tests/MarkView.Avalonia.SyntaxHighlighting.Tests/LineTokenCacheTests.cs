@@ -14,7 +14,7 @@ public class LineTokenCacheTests
     private static readonly IStateStack End = CSharp.TokenizeLine("int x;", null, TimeSpan.MaxValue).RuleStack;
     private static readonly IStateStack InComment = CSharp.TokenizeLine("/* a", null, TimeSpan.MaxValue).RuleStack;
 
-    [Fact]
+    [Test]
     public void A_line_is_found_once_added()
     {
         var cache = new LineTokenCache<string>();
@@ -28,7 +28,7 @@ public class LineTokenCacheTests
         Assert.Equal(10, cache.Length);
     }
 
-    [Fact]
+    [Test]
     public void Lines_are_kept_per_grammar()
     {
         var cache = new LineTokenCache<string>();
@@ -45,7 +45,7 @@ public class LineTokenCacheTests
         Assert.Equal(2, cache.Length);
     }
 
-    [Fact]
+    [Test]
     public void Adding_a_line_again_keeps_the_first_tokens()
     {
         var cache = new LineTokenCache<string>();
@@ -57,7 +57,7 @@ public class LineTokenCacheTests
         Assert.Equal(4, cache.Length);
     }
 
-    [Fact]
+    [Test]
     public void A_line_longer_than_the_limit_is_not_kept()
     {
         var cache = new LineTokenCache<string>();
@@ -72,7 +72,7 @@ public class LineTokenCacheTests
         Assert.Equal(LineTokenCache<string>.MaxLineLength, cache.Length);
     }
 
-    [Fact]
+    [Test]
     public void The_cache_starts_again_when_a_line_does_not_fit_in_the_budget()
     {
         var cache = new LineTokenCache<string>();
@@ -92,7 +92,7 @@ public class LineTokenCacheTests
         Assert.False(cache.TryGet(Json, null, "0001" + new string('a', length - 4), out _, out _));
     }
 
-    [Fact]
+    [Test]
     public void A_line_hands_back_the_state_it_ended_in()
     {
         var cache = new LineTokenCache<string>();
@@ -102,7 +102,7 @@ public class LineTokenCacheTests
         Assert.Same(InComment, end);
     }
 
-    [Fact]
+    [Test]
     public void Lines_are_kept_per_start_state()
     {
         var cache = new LineTokenCache<string>();

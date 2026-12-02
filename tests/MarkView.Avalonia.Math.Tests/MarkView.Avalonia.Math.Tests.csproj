@@ -3,6 +3,8 @@
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
     <UseAppHost>true</UseAppHost>
+    <OutputType>Exe</OutputType>
+    <UseTUnit>true</UseTUnit>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\MarkView.Avalonia.Math\MarkView.Avalonia.Math.csproj" />

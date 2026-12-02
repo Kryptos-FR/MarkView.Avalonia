@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Internal stand-in for the Avalonia.Headless.TUnit package that Avalonia has not shipped yet
+    (AvaloniaUI/Avalonia#21353). The sources come from the proposed implementation in
+    https://github.com/JohnCampionJr/Avalonia/tree/tunit (src/Headless/Avalonia.Headless.TUnit, MIT)
+    and keep its namespace, so switching to the official package only changes the reference.
+  -->
+  <PropertyGroup>
+    <IsTestProject>false</IsTestProject>
+    <IsTestSupportLibrary>true</IsTestSupportLibrary>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Headless" />
+    <PackageReference Include="TUnit.Core" />
+  </ItemGroup>
+</Project>

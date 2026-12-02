@@ -3,9 +3,12 @@
 
 using Avalonia;
 using Avalonia.Headless;
+using Avalonia.Headless.TUnit;
 using Avalonia.Themes.Fluent;
 
 [assembly: AvaloniaTestApplication(typeof(MarkView.Avalonia.Math.Tests.TestApp))]
+// Runs every test (and its class constructor and hooks) on the headless dispatcher, one at a time.
+[assembly: AvaloniaTest]
 
 namespace MarkView.Avalonia.Math.Tests;
 

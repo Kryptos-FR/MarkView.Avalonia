@@ -2,7 +2,6 @@
 // Distributed under the MIT license. See the LICENSE.md file in the project root for more information.
 
 using Avalonia;
-using Avalonia.Headless.XUnit;
 using Avalonia.Media.Imaging;
 
 using SkiaSharp;
@@ -19,7 +18,7 @@ public class FormulaCacheTests
     private static Bitmap NewBitmap(int width = 10, int height = 10) =>
         new WriteableBitmap(new PixelSize(width, height), new Vector(96, 96));
 
-    [AvaloniaFact]
+    [Test]
     public void A_formula_rendered_again_returns_the_cached_bitmap()
     {
         var cache = new FormulaCache(10 * Cost);
@@ -35,10 +34,10 @@ public class FormulaCacheTests
         Assert.Equal(Cost, cache.Bytes);
     }
 
-    [AvaloniaTheory]
-    [InlineData("y^2", 0xFF000000u, 16f)]
-    [InlineData("x^2", 0xFFFFFFFFu, 16f)]
-    [InlineData("x^2", 0xFF000000u, 20f)]
+    [Test]
+    [Arguments("y^2", 0xFF000000u, 16f)]
+    [Arguments("x^2", 0xFFFFFFFFu, 16f)]
+    [Arguments("x^2", 0xFF000000u, 20f)]
     public void Source_colour_and_font_size_are_all_part_of_the_key(string latex, uint color, float fontSize)
     {
         var cache = new FormulaCache(10 * Cost);
@@ -51,7 +50,7 @@ public class FormulaCacheTests
         Assert.Equal(2 * Cost, cache.Bytes);
     }
 
-    [AvaloniaFact]
+    [Test]
     public void The_least_recently_used_bitmap_is_evicted_once_over_capacity()
     {
         var cache = new FormulaCache(2 * Cost);
@@ -70,7 +69,7 @@ public class FormulaCacheTests
         Assert.True(rendered);
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Eviction_frees_as_many_bitmaps_as_a_heavy_one_needs()
     {
         var cache = new FormulaCache(4 * Cost);
@@ -84,7 +83,7 @@ public class FormulaCacheTests
         Assert.Equal(4 * Cost, cache.Bytes);
     }
 
-    [AvaloniaFact]
+    [Test]
     public void A_bitmap_heavier_than_the_capacity_is_returned_but_not_cached()
     {
         var cache = new FormulaCache(Cost);
@@ -97,7 +96,7 @@ public class FormulaCacheTests
         Assert.Equal(Cost, cache.Bytes);
     }
 
-    [AvaloniaFact]
+    [Test]
     public void A_bitmap_as_heavy_as_the_capacity_is_cached()
     {
         var cache = new FormulaCache(Cost);
@@ -107,7 +106,7 @@ public class FormulaCacheTests
         Assert.Equal(1, cache.Count);
     }
 
-    [AvaloniaFact]
+    [Test]
     public void A_failed_render_propagates_and_caches_nothing()
     {
         var cache = new FormulaCache(10 * Cost);
@@ -119,7 +118,7 @@ public class FormulaCacheTests
         Assert.Equal(0, cache.Bytes);
     }
 
-    [AvaloniaFact]
+    [Test]
     public void A_formula_cached_while_it_was_rendering_keeps_the_first_bitmap()
     {
         var cache = new FormulaCache(10 * Cost);
@@ -137,7 +136,7 @@ public class FormulaCacheTests
         Assert.Equal(Cost, cache.Bytes);
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Clear_removes_every_bitmap()
     {
         var cache = new FormulaCache(10 * Cost);
@@ -153,7 +152,7 @@ public class FormulaCacheTests
         Assert.True(rendered);
     }
 
-    [AvaloniaFact]
+    [Test]
     public void A_cleared_cache_evicts_only_what_it_holds_since()
     {
         var cache = new FormulaCache(2 * Cost);

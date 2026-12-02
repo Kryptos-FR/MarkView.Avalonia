@@ -3,7 +3,6 @@
 
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
-using Avalonia.Headless.XUnit;
 
 using Markdig;
 using Markdig.Syntax;
@@ -61,7 +60,7 @@ public class BracketMathTests
 
     // ---- \( ... \) ----
 
-    [AvaloniaFact]
+    [Test]
     public void Parenthesis_formula_renders_as_an_inline_image_inside_its_paragraph()
     {
         var paragraph = Paragraph(Render(@"Area \(\pi r^2\) of a disc"));
@@ -72,7 +71,7 @@ public class BracketMathTests
         Assert.Equal("Area  of a disc", Text(paragraph));
     }
 
-    [Fact]
+    [Test]
     public void Parenthesis_formula_content_excludes_the_delimiters_and_surrounding_spaces()
     {
         var formula = SingleFormulaIn(Markdown.Parse(@"a \(  x^2 + 1 \) b", PrecisePipeline));
@@ -85,7 +84,7 @@ public class BracketMathTests
         Assert.Equal(2, formula.Column);
     }
 
-    [Fact]
+    [Test]
     public void Formula_on_a_later_line_reports_its_own_line_and_column()
     {
         var formula = SingleFormulaIn(Markdown.Parse("first line\nthen \\(x\\)", PrecisePipeline));
@@ -96,7 +95,7 @@ public class BracketMathTests
         Assert.Equal(20, formula.Span.End);
     }
 
-    [Fact]
+    [Test]
     public void Text_after_a_formula_is_parsed_from_the_character_after_the_closing_delimiter()
     {
         var paragraph = Assert.IsType<ParagraphBlock>(Assert.Single(Parse(@"\(x\)*y*")));
@@ -107,54 +106,54 @@ public class BracketMathTests
         Assert.IsType<EmphasisInline>(inlines[1]);
     }
 
-    [Theory]
-    [InlineData("\n")]
-    [InlineData("\r\n")]
+    [Test]
+    [Arguments("\n")]
+    [Arguments("\r\n")]
     public void Parenthesis_formula_does_not_span_lines(string newLine)
     {
         Assert.Empty(Parse($"\\(a{newLine}b\\)").Descendants<BracketMathInline>());
     }
 
-    [Theory]
-    [InlineData("\n")]
-    [InlineData("\r\n")]
+    [Test]
+    [Arguments("\n")]
+    [Arguments("\r\n")]
     public void Backslash_before_a_line_break_does_not_let_a_parenthesis_formula_span_lines(string newLine)
     {
         Assert.Empty(Parse($"\\(a\\{newLine}b\\)").Descendants<BracketMathInline>());
     }
 
-    [Fact]
+    [Test]
     public void TeX_control_symbols_do_not_close_the_formula()
     {
         // "\\" is TeX's line break: the ")" after it is part of the formula, not the closing "\)".
         Assert.Equal(@"a \\) b", SingleFormula(@"\(a \\) b\)").Content.ToString());
     }
 
-    [Fact]
+    [Test]
     public void Closing_delimiter_of_the_other_kind_does_not_close_the_formula()
     {
         Assert.Equal(@"a \] b", SingleFormula(@"\(a \] b\)").Content.ToString());
         Assert.Equal(@"a \) b", SingleFormula(@"x \[a \) b\] y").Content.ToString());
     }
 
-    [Fact]
+    [Test]
     public void Closing_delimiter_just_before_the_opening_one_is_not_taken_for_its_end()
     {
         Assert.Equal("a", SingleFormula(@"\)\(a\)").Content.ToString());
     }
 
-    [AvaloniaTheory]
-    [InlineData(@"a \(b", "a (b")]
-    [InlineData(@"a \(b\", @"a (b\")]
-    [InlineData(@"a \[b", "a [b")]
-    [InlineData(@"a \(\) b", "a () b")]
-    [InlineData(@"a \( \) b", "a ( ) b")]
-    [InlineData(@"a \[ \] b", "a [ ] b")]
-    [InlineData(@"arr\[i\]", "arr[i]")]
-    [InlineData(@"f\(x\)", "f(x)")]
-    [InlineData(@"2\(x\)", "2(x)")]
-    [InlineData(@"\\(x\)", @"\(x)")]
-    [InlineData(@"\{x\}", "{x}")]
+    [Test]
+    [Arguments(@"a \(b", "a (b")]
+    [Arguments(@"a \(b\", @"a (b\")]
+    [Arguments(@"a \[b", "a [b")]
+    [Arguments(@"a \(\) b", "a () b")]
+    [Arguments(@"a \( \) b", "a ( ) b")]
+    [Arguments(@"a \[ \] b", "a [ ] b")]
+    [Arguments(@"arr\[i\]", "arr[i]")]
+    [Arguments(@"f\(x\)", "f(x)")]
+    [Arguments(@"2\(x\)", "2(x)")]
+    [Arguments(@"\\(x\)", @"\(x)")]
+    [Arguments(@"\{x\}", "{x}")]
     public void Openings_that_do_not_start_a_formula_keep_their_CommonMark_meaning(string markdown, string text)
     {
         var paragraph = Paragraph(Render(markdown));
@@ -163,19 +162,19 @@ public class BracketMathTests
         Assert.Equal(text, Text(paragraph));
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Opening_after_punctuation_starts_a_formula()
     {
         Assert.NotNull(InlineFormula(Paragraph(Render(@"(\(x\))"))).Source);
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Formula_at_the_start_of_a_paragraph_is_recognised()
     {
         Assert.NotNull(InlineFormula(Paragraph(Render(@"\(x\) is a variable"))).Source);
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Code_spans_keep_bracket_delimiters_as_code()
     {
         var paragraph = Paragraph(Render(@"Write `\(x\)` or `\[x\]`"));
@@ -183,7 +182,7 @@ public class BracketMathTests
         Assert.DoesNotContain(paragraph.Inlines!.OfType<InlineUIContainer>(), c => c.Child is Image);
     }
 
-    [Fact]
+    [Test]
     public void Code_blocks_keep_bracket_delimiters_as_code()
     {
         var document = Parse("```\n\\(x\\)\n\\[\ny\n\\]\n```\n\n    \\[z\\]");
@@ -193,7 +192,7 @@ public class BracketMathTests
         Assert.Equal(2, document.Descendants<CodeBlock>().Count());
     }
 
-    [Fact]
+    [Test]
     public void Formula_content_is_not_parsed_as_markdown()
     {
         var formula = SingleFormula(@"\(a*b*c_d_e\)");
@@ -203,15 +202,15 @@ public class BracketMathTests
 
     // ---- \[ ... \] ----
 
-    [AvaloniaFact]
+    [Test]
     public void Square_bracket_formula_alone_in_its_paragraph_renders_as_a_block()
     {
         AssertFormulaBlock(Assert.Single(Render(@"\[x^2\]").Children));
     }
 
-    [AvaloniaTheory]
-    [InlineData("\n")]
-    [InlineData("\r\n")]
+    [Test]
+    [Arguments("\n")]
+    [Arguments("\r\n")]
     public void Square_bracket_formula_on_several_lines_renders_as_one_block(string newLine)
     {
         var markdown = """
@@ -228,7 +227,7 @@ public class BracketMathTests
         Assert.Equal("\\begin{aligned}\na &= b \\\\\n&= c\n\\end{aligned}", block.Lines.ToString());
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Square_bracket_formula_on_its_own_lines_splits_the_surrounding_text_into_paragraphs()
     {
         var root = Render("Text before\n\\[x^2\\]\ntext after");
@@ -239,7 +238,7 @@ public class BracketMathTests
         Assert.Equal("text after", Text(Assert.IsType<MarkdownSelectableTextBlock>(root.Children[2])));
     }
 
-    [Fact]
+    [Test]
     public void Text_before_a_formula_keeps_its_paragraph_and_the_blocks_after_it_get_their_lines()
     {
         var document = Parse("Text\non lines\n\\[\nx\n\\]\n*More*\n\\[y\\]");
@@ -256,7 +255,7 @@ public class BracketMathTests
         Assert.Equal(6, Assert.IsType<BracketMathBlock>(blocks[3]).Line);
     }
 
-    [Fact]
+    [Test]
     public void With_precise_source_locations_the_split_blocks_also_get_their_spans_and_columns()
     {
         var blocks = Markdown.Parse("> Text\n> \\[x\\]\n> *More*", PrecisePipeline).Descendants<LeafBlock>().ToList();
@@ -269,7 +268,7 @@ public class BracketMathTests
         Assert.Equal((17, 22, 2, 2), (after.Span.Start, after.Span.End, after.Line, after.Column));
     }
 
-    [Fact]
+    [Test]
     public void Formula_opening_its_paragraph_replaces_it_and_the_text_after_it_gets_a_paragraph_of_its_own()
     {
         var blocks = Parse("\\[x\\]\ntext").ToList();
@@ -281,7 +280,7 @@ public class BracketMathTests
         Assert.Equal("text", Assert.IsType<LiteralInline>(Assert.Single(after.Inline!)).Content.ToString());
     }
 
-    [Fact]
+    [Test]
     public void Task_item_text_before_a_formula_keeps_the_position_its_checkbox_is_toggled_through()
     {
         var pipeline = new MarkdownPipelineBuilder().UseTaskLists().UseMathBracketDelimiters().Build();
@@ -295,7 +294,7 @@ public class BracketMathTests
         Assert.IsType<BracketMathBlock>(item[1]);
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Consecutive_square_bracket_formulas_render_as_consecutive_blocks()
     {
         var root = Render("\\[a\\]\n\\[b\\]\ntext\n\\[c\\]");
@@ -307,11 +306,11 @@ public class BracketMathTests
         AssertFormulaBlock(root.Children[3]);
     }
 
-    [AvaloniaTheory]
-    [InlineData("Text  \n\\[x\\]\nmore")]   // hard line break before
-    [InlineData("Text\\\n\\[x\\]\\\nmore")] // backslash hard line breaks
-    [InlineData("Text \n \\[x\\] \nmore")]   // single trailing and leading spaces
-    [InlineData("Text\n\\[x\\]   \nmore")]   // hard line break after
+    [Test]
+    [Arguments("Text  \n\\[x\\]\nmore")]   // hard line break before
+    [Arguments("Text\\\n\\[x\\]\\\nmore")] // backslash hard line breaks
+    [Arguments("Text \n \\[x\\] \nmore")]   // single trailing and leading spaces
+    [Arguments("Text\n\\[x\\]   \nmore")]   // hard line break after
     public void Hard_line_breaks_around_a_square_bracket_formula_also_set_it_apart(string markdown)
     {
         var root = Render(markdown);
@@ -322,7 +321,7 @@ public class BracketMathTests
         Assert.Equal("more", Text(Assert.IsType<MarkdownSelectableTextBlock>(root.Children[2])));
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Soft_line_breaks_rendered_as_hard_ones_also_set_a_formula_apart()
     {
         var pipeline = new MarkdownPipelineBuilder().UseSoftlineBreakAsHardlineBreak().UseMathBracketDelimiters().Build();
@@ -333,10 +332,10 @@ public class BracketMathTests
         AssertFormulaBlock(root.Children[1]);
     }
 
-    [AvaloniaTheory]
-    [InlineData(@"a \[x\] b")]
-    [InlineData("a \\[x\\]\nb")]
-    [InlineData("a\n\\[x\\] b")]
+    [Test]
+    [Arguments(@"a \[x\] b")]
+    [Arguments("a \\[x\\]\nb")]
+    [Arguments("a\n\\[x\\] b")]
     public void Square_bracket_formula_sharing_a_line_with_text_stays_inline(string markdown)
     {
         var paragraph = Paragraph(Render(markdown));
@@ -345,7 +344,7 @@ public class BracketMathTests
         Assert.Equal("a  b", Text(paragraph));
     }
 
-    [Fact]
+    [Test]
     public void Square_bracket_formula_inside_emphasis_stays_inline()
     {
         var document = Parse(@"*\[x\]*");
@@ -354,7 +353,7 @@ public class BracketMathTests
         Assert.Empty(document.Descendants<BracketMathBlock>());
     }
 
-    [Fact]
+    [Test]
     public void Square_bracket_formula_may_span_lines_inside_a_paragraph()
     {
         var formula = SingleFormula("a \\[x +\ny\\] b");
@@ -363,7 +362,7 @@ public class BracketMathTests
         Assert.Equal("x +\ny", formula.Content.ToString());
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Square_bracket_formula_in_a_blockquote_renders_as_a_block_inside_it()
     {
         var quote = Assert.IsType<Border>(Assert.Single(Render("> Note\n> \\[x\\]").Children));
@@ -373,7 +372,7 @@ public class BracketMathTests
         AssertFormulaBlock(panel.Children[1]);
     }
 
-    [Fact]
+    [Test]
     public void Promoted_block_replaces_the_paragraph_in_its_own_container()
     {
         var document = Parse("- item\n\n  \\[x\\]\n- other");
@@ -385,7 +384,7 @@ public class BracketMathTests
 
     // ---- pipeline ----
 
-    [AvaloniaFact]
+    [Test]
     public void Without_the_bracket_delimiters_extension_backslash_parentheses_are_escapes()
     {
         var pipeline = new MarkdownPipelineBuilder().UseMathematics().Build();
@@ -396,7 +395,7 @@ public class BracketMathTests
         Assert.Equal("[y]", Text(Assert.IsType<MarkdownSelectableTextBlock>(root.Children[1])));
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Bracket_delimiters_work_without_dollar_math()
     {
         var pipeline = new MarkdownPipelineBuilder().UseMathBracketDelimiters().Build();
@@ -407,9 +406,9 @@ public class BracketMathTests
         Assert.Equal("Costs $5, or  dollars", Text(paragraph));
     }
 
-    [AvaloniaTheory]
-    [InlineData(true)]
-    [InlineData(false)]
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
     public void Bracket_and_dollar_delimiters_combine_in_either_order(bool bracketsFirst)
     {
         var builder = new MarkdownPipelineBuilder();
@@ -425,7 +424,7 @@ public class BracketMathTests
         AssertFormulaBlock(root.Children[2]);
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Enabling_bracket_delimiters_twice_adds_them_once()
     {
         var builder = new MarkdownPipelineBuilder().UseMathBracketDelimiters();
@@ -434,9 +433,9 @@ public class BracketMathTests
         Assert.Single(builder.Extensions.OfType<BracketMathExtension>());
     }
 
-    [AvaloniaTheory]
-    [InlineData(true)]
-    [InlineData(false)]
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
     public void Bracket_formula_blocks_render_as_math_whatever_the_Mermaid_registration_order(bool mathFirst)
     {
         var renderer = new AvaloniaRenderer();
@@ -457,7 +456,7 @@ public class BracketMathTests
         AssertFormulaBlock(Assert.Single(renderer.RootPanel.Children));
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Bracket_formula_block_that_fails_to_render_falls_back_to_its_source()
     {
         var nested = new string('{', 60) + "x" + new string('}', 60);

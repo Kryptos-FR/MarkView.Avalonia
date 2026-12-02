@@ -4,7 +4,6 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
-using Avalonia.Headless.XUnit;
 using Avalonia.Styling;
 
 using Markdig;
@@ -44,9 +43,9 @@ public class TextMateThemeSwitchTests
             .Select(r => r.IsSet(TextElement.ForegroundProperty) ? r.Foreground!.ToString()! : "")
             .ToArray();
 
-    [AvaloniaTheory]
-    [InlineData(false)]
-    [InlineData(true)]
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
     public void Initial_render_uses_the_current_theme_variant(bool dark)
     {
         using var theme = new ThemeScope(dark ? ThemeVariant.Dark : ThemeVariant.Light);
@@ -63,7 +62,7 @@ public class TextMateThemeSwitchTests
         Assert.Equal(expected, Colours(Render().Text));
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Theme_switch_recolours_tokens_in_place()
     {
         using var theme = new ThemeScope(ThemeVariant.Light);
@@ -88,7 +87,7 @@ public class TextMateThemeSwitchTests
         }
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Never_attached_code_block_does_not_follow_theme_changes()
     {
         using var theme = new ThemeScope(ThemeVariant.Light);
@@ -100,7 +99,7 @@ public class TextMateThemeSwitchTests
         Assert.Equal(light, Colours(text));
     }
 
-    [AvaloniaFact]
+    [Test]
     public async Task Code_block_detached_during_a_theme_switch_recolours_on_reattach()
     {
         using var theme = new ThemeScope(ThemeVariant.Light);
@@ -125,7 +124,7 @@ public class TextMateThemeSwitchTests
         }
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Unrelated_application_property_change_leaves_tokens_untouched()
     {
         using var theme = new ThemeScope(ThemeVariant.Light);
@@ -144,9 +143,9 @@ public class TextMateThemeSwitchTests
         }
     }
 
-    [AvaloniaTheory]
-    [InlineData(false)]
-    [InlineData(true)]
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
     public void DualTheme_Highlight_follows_the_application_theme(bool dark)
     {
         using var theme = new ThemeScope(dark ? ThemeVariant.Dark : ThemeVariant.Light);
@@ -159,9 +158,9 @@ public class TextMateThemeSwitchTests
         Assert.Equal(explicitVariant, viaTheme);
     }
 
-    [AvaloniaTheory]
-    [InlineData(false)]
-    [InlineData(true)]
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
     public void DualTheme_HighlightBoth_matches_each_variant(bool dark)
     {
         var highlighter = new DualThemeTextMateHighlighter(ThemeName.DarkPlus, ThemeName.LightPlus);
@@ -176,7 +175,7 @@ public class TextMateThemeSwitchTests
             both.Select(t => (dark ? t.Dark : t.Light)?.ToString()));
     }
 
-    [AvaloniaFact]
+    [Test]
     public void DualTheme_HighlightBoth_returns_null_for_unsupported_language()
     {
         var highlighter = new DualThemeTextMateHighlighter(ThemeName.DarkPlus, ThemeName.LightPlus);

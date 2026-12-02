@@ -5,7 +5,6 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
-using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
@@ -59,7 +58,7 @@ public class MathCopyButtonTests
     private static Control Block(MarkdownViewer viewer, int index = 0) =>
         Assert.IsType<StackPanel>(Assert.IsType<Grid>(viewer.Content).Children[0]).Children[index];
 
-    [AvaloniaFact]
+    [Test]
     public void Formula_is_written_under_a_copy_button_in_its_top_right_corner()
     {
         using var f = Show("$$\nx^2\n$$");
@@ -80,10 +79,10 @@ public class MathCopyButtonTests
             $"{button.Bounds.Width} + {button.Margin.Right} > {border.Margin.Right}");
     }
 
-    [AvaloniaTheory]
-    [InlineData("GitHubTheme")]
-    [InlineData("ChatTheme")]
-    [InlineData("DocsTheme")]
+    [Test]
+    [Arguments("GitHubTheme")]
+    [Arguments("ChatTheme")]
+    [Arguments("DocsTheme")]
     public void Formula_keeps_clear_of_the_copy_button_in_a_preset(string preset)
     {
         using var f = Show("$$\nx^2\n$$\n\n```\ncode\n```");
@@ -104,7 +103,7 @@ public class MathCopyButtonTests
         Assert.Equal(header.Padding.Right, button.Margin.Right);
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Default_theme_names_the_button_after_the_formula_and_confirms_a_copy()
     {
         using var f = Show("$$\nx^2\n$$");
@@ -121,7 +120,7 @@ public class MathCopyButtonTests
         Assert.NotSame(copyIcon, icon.Data);
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Formula_has_no_copy_button_when_the_code_block_copy_button_is_off()
     {
         using var f = Show("$$\nx^2\n$$", viewer => viewer.ShowCodeBlockCopyButton = false);
@@ -131,7 +130,7 @@ public class MathCopyButtonTests
         Assert.Empty(f.Viewer.GetVisualDescendants().OfType<Button>());
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Turning_the_copy_button_off_re_renders_the_formula_without_it()
     {
         using var f = Show("$$\nx^2\n$$");
@@ -142,9 +141,9 @@ public class MathCopyButtonTests
         Assert.IsType<Border>(Block(f.Viewer));
     }
 
-    [AvaloniaTheory]
-    [InlineData("$$\na + b\n= c\n$$")]
-    [InlineData("\\[\na + b\n= c\n\\]")]
+    [Test]
+    [Arguments("$$\na + b\n= c\n$$")]
+    [Arguments("\\[\na + b\n= c\n\\]")]
     public async Task Copy_button_copies_the_TeX_source_without_its_delimiters(string markdown)
     {
         using var f = Show(markdown);
@@ -158,7 +157,7 @@ public class MathCopyButtonTests
         Assert.Contains("copied", f.CopyButton.Classes);
     }
 
-    [AvaloniaFact]
+    [Test]
     public async Task A_cancelled_formula_copy_writes_nothing_and_shows_no_confirmation()
     {
         using var f = Show("$$\nx^2\n$$");
@@ -171,7 +170,7 @@ public class MathCopyButtonTests
         Assert.DoesNotContain("copied", f.CopyButton.Classes);
     }
 
-    [AvaloniaFact]
+    [Test]
     public async Task A_formula_that_fails_to_render_still_copies_its_source()
     {
         var nested = new string('{', 60) + "x" + new string('}', 60);
@@ -183,7 +182,7 @@ public class MathCopyButtonTests
         Assert.Equal(nested, await f.Window.Clipboard!.TryGetTextAsync());
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Selecting_everything_copies_the_formula_but_not_its_button()
     {
         using var f = Show("Intro\n\n$$\nx^2\n$$\n\nOutro");
@@ -193,7 +192,7 @@ public class MathCopyButtonTests
         Assert.Equal("Intro\n$$\nx^2\n$$\nOutro", f.Viewer.GetSelectedText());
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Copy_button_is_a_tab_stop_between_the_links_around_it()
     {
         using var f = Show("[before](https://example.com/b)\n\n$$\nx^2\n$$\n\n[after](https://example.com/a)");
@@ -216,7 +215,7 @@ public class MathCopyButtonTests
         Assert.Equal(["before", "Copy formula", "after"], visited);
     }
 
-    [AvaloniaFact]
+    [Test]
     public void With_hover_only_copy_buttons_the_button_shows_while_the_pointer_is_over_the_formula()
     {
         using var f = Show("$$\nx^2\n$$", viewer => viewer.ShowCodeBlockCopyButtonOnHover = true);

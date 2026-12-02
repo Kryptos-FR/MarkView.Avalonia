@@ -3,7 +3,6 @@
 
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
-using Avalonia.Headless.XUnit;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
 
@@ -27,7 +26,7 @@ public class TextMateStreamingTests
 
     private static string Statements(int count) => string.Concat(Enumerable.Repeat("int a;\n", count));
 
-    [AvaloniaFact]
+    [Test]
     public void Chunk_is_highlighted_from_the_state_the_chunk_before_it_ended_in()
     {
         var viewer = new MarkdownViewer().UseTextMateHighlighting();
@@ -43,7 +42,7 @@ public class TextMateStreamingTests
         Assert.NotEqual(ColourOf(chunks[0], "/* opened"), ColourOf(chunks[1], "int"));
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Kept_chunk_hands_its_state_to_the_chunks_written_after_it()
     {
         var viewer = new MarkdownViewer().UseTextMateHighlighting();

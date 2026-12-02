@@ -3,7 +3,6 @@
 
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
-using Avalonia.Headless.XUnit;
 
 using Markdig;
 using Markdig.Extensions.Mathematics;
@@ -18,7 +17,7 @@ namespace MarkView.Avalonia.Math.Tests;
 
 public class MathExtensionTests
 {
-    [AvaloniaFact]
+    [Test]
     public void MathExtension_Register_inserts_MathBlockRenderer_before_default_CodeBlockRenderer()
     {
         var renderer = new AvaloniaRenderer();
@@ -33,7 +32,7 @@ public class MathExtensionTests
         Assert.Contains("markdown-math-block", border.Classes);
     }
 
-    [AvaloniaFact]
+    [Test]
     public void MathExtension_registers_before_MermaidExtension_regardless_of_call_order()
     {
         // Math registered first, Mermaid second — Mermaid's Insert(0, ...) must not
@@ -51,7 +50,7 @@ public class MathExtensionTests
         Assert.Contains("markdown-math-block", border.Classes);
     }
 
-    [AvaloniaFact]
+    [Test]
     public void MermaidExtension_registers_before_MathExtension_regardless_of_call_order()
     {
         // Reverse order from the test above — must still be order-independent.
@@ -68,7 +67,7 @@ public class MathExtensionTests
         Assert.Contains("markdown-math-block", border.Classes);
     }
 
-    [AvaloniaFact]
+    [Test]
     public void UseMath_adds_MathExtension_to_viewer()
     {
         var viewer = new MarkdownViewer();
@@ -78,7 +77,7 @@ public class MathExtensionTests
         Assert.IsType<MathExtension>(viewer.Extensions[0]);
     }
 
-    [AvaloniaFact]
+    [Test]
     public void UseMath_sets_pipeline_on_viewer()
     {
         var viewer = new MarkdownViewer();
@@ -86,7 +85,7 @@ public class MathExtensionTests
         Assert.NotNull(viewer.Pipeline);
     }
 
-    [AvaloniaFact]
+    [Test]
     public void UseMath_renders_math_correctly_even_when_markdown_was_set_before_UseMath()
     {
         // Regression test: Markdown is set BEFORE UseMath() is called, so the viewer's initial
@@ -106,9 +105,9 @@ public class MathExtensionTests
         Assert.NotNull(image.Source);
     }
 
-    [AvaloniaTheory]
-    [InlineData(true)]
-    [InlineData(false)]
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
     public void UseMath_and_UseMermaid_together_render_both_correctly_regardless_of_order(bool mathFirst)
     {
         var viewer = new MarkdownViewer { IsLazyRenderingEnabled = false }; // formulas baked during the render
@@ -144,7 +143,7 @@ public class MathExtensionTests
         protected override void Write(AvaloniaRenderer renderer, MathBlock obj) { }
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Register_inserts_block_renderer_directly_before_the_first_MathBlock_acceptor()
     {
         var renderer = new AvaloniaRenderer();
@@ -157,7 +156,7 @@ public class MathExtensionTests
         Assert.IsType<CodeBlockRenderer>(renderer.ObjectRenderers[codeBlockIndex + 1]);
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Register_inserts_before_an_earlier_registered_MathBlock_acceptor()
     {
         var renderer = new AvaloniaRenderer();
@@ -168,7 +167,7 @@ public class MathExtensionTests
         Assert.IsType<MathBlockRenderer>(renderer.ObjectRenderers[0]);
     }
 
-    [AvaloniaFact]
+    [Test]
     public void Register_appends_when_no_renderer_accepts_MathBlock()
     {
         var renderer = new AvaloniaRenderer();
@@ -180,7 +179,7 @@ public class MathExtensionTests
         Assert.IsType<MathInlineRenderer>(renderer.ObjectRenderers[^1]);
     }
 
-    [AvaloniaFact]
+    [Test]
     public void UseMath_renders_inline_formulas_as_images()
     {
         var viewer = new MarkdownViewer();
@@ -196,7 +195,7 @@ public class MathExtensionTests
     private static StackPanel RenderedPanel(MarkdownViewer viewer) =>
         Assert.IsType<StackPanel>(Assert.IsType<Grid>(viewer.Content).Children[0]);
 
-    [AvaloniaFact]
+    [Test]
     public void UseMath_enables_the_bracket_delimiters()
     {
         var viewer = new MarkdownViewer();
@@ -210,7 +209,7 @@ public class MathExtensionTests
         Assert.Contains("markdown-math-block", border.Classes);
     }
 
-    [AvaloniaFact]
+    [Test]
     public void UseMath_without_bracket_delimiters_keeps_them_CommonMark_escapes()
     {
         var viewer = new MarkdownViewer();
