@@ -56,6 +56,18 @@ The Mermaid package has a theme file of its own for the diagrams' colours. Inclu
 
 The other packages need none: code colours come from the TextMate themes, and formulas are drawn in the text colour of the theme variant.
 
+## In the browser
+
+A WebAssembly application links SkiaSharp's and HarfBuzz's native libraries into its build, and each must be the version of the managed library the application ends up with. The SVG, Mermaid and Math packages bring newer ones than Avalonia does, so reference the matching native assets in the browser project, as the [demo](https://github.com/Kryptos-FR/MarkView.Avalonia/blob/main/samples/MarkView.Avalonia.Demo.Browser/MarkView.Avalonia.Demo.Browser.csproj) does:
+
+```xml
+<PackageReference Include="SkiaSharp.NativeAssets.WebAssembly" Version="4.158.0" />
+<!-- With the SVG or Mermaid package: the HarfBuzzSharp version Svg.Skia brings -->
+<PackageReference Include="HarfBuzzSharp.NativeAssets.WebAssembly" Version="14.4.0" />
+```
+
+Without the HarfBuzz one, the build fails to link, with `undefined symbol: hb_…` errors.
+
 ## What each package does
 
 - [Code blocks](guides/code-blocks.md#syntax-highlighting): TextMate themes, and how colours follow the theme variant.
