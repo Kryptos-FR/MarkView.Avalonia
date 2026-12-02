@@ -189,6 +189,7 @@ internal sealed class LinkFocusLayer : Panel
     private static void KeepFocusAcrossArrange(InputElement control)
     {
         NavigationMethod? refocus = null;
+        var suppressing = false;
         control.DetachedFromVisualTree += (_, _) =>
             refocus = !control.IsFocused ? null
                 : control.Classes.Contains(":focus-visible") ? NavigationMethod.Tab : NavigationMethod.Pointer;
@@ -196,16 +197,23 @@ internal sealed class LinkFocusLayer : Panel
         {
             if (refocus is not { } method) return;
             refocus = null;
-            control.AddHandler(RequestBringIntoViewEvent, SuppressBringIntoView);
-            try
+            if (!suppressing)
             {
-                control.Focus(method);
+                // The control is re-added in the middle of an arrange, so it is not laid out yet, and
+                // Avalonia then defers the request to bring it into view to the end of the layout pass.
+                suppressing = true;
+                control.AddHandler(RequestBringIntoViewEvent, SuppressBringIntoView);
+                control.LayoutUpdated += StopSuppressing;
             }
-            finally
-            {
-                control.RemoveHandler(RequestBringIntoViewEvent, SuppressBringIntoView);
-            }
+            control.Focus(method);
         };
+
+        void StopSuppressing(object? sender, EventArgs e)
+        {
+            suppressing = false;
+            control.LayoutUpdated -= StopSuppressing;
+            control.RemoveHandler(RequestBringIntoViewEvent, SuppressBringIntoView);
+        }
     }
 
     private static void SuppressBringIntoView(object? sender, RequestBringIntoViewEventArgs e) => e.Handled = true;
