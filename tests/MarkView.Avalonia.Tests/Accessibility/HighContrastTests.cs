@@ -366,7 +366,7 @@ public class HighContrastTests
 
         var preset = ThemeInclude("GitHubTheme");
         viewer.Styles.Add(preset);
-        // Inlines get their restyled values back at the next measure (AvaloniaUI/Avalonia#22505)
+        // Inlines get their restyled values back at their text block's next measure.
         viewer.UpdateLayout();
         Assert.Equal(Color.Parse("#71B7FF"), LinkColor(viewer));
         Assert.Equal(Color.Parse("#0A0C10"), ((ISolidColorBrush)viewer.Background!).Color);

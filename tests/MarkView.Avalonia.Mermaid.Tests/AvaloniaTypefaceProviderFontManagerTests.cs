@@ -5,6 +5,7 @@ using System.Collections;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Reflection;
+using System.Reflection.Emit;
 
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
@@ -159,28 +160,51 @@ public class AvaloniaTypefaceProviderFontManagerTests
     /// <summary>
     /// A platform typeface that forwards everything to another one except its font file, which it
     /// cannot open, and disposal, since the font manager still owns the other one.
-    /// <see cref="IPlatformTypeface"/> is not implementable at compile time, so the implementation
-    /// is generated at run time.
     /// </summary>
-    public class StreamlessTypeface : DispatchProxy
+    /// <remarks>
+    /// <see cref="IPlatformTypeface"/> is not implementable at compile time, and since Avalonia 12.2 it has
+    /// internal members with default implementations, which <see cref="System.Reflection.DispatchProxy"/>
+    /// cannot override. So the class implementing it is generated at run time with no members of its own:
+    /// the runtime maps the interface's public members to this base class's public virtual ones, and its
+    /// internal members keep their default implementations.
+    /// </remarks>
+    public class StreamlessTypeface
     {
+        private static readonly Lazy<Type> s_type = new(() =>
+        {
+            var module = AssemblyBuilder
+                .DefineDynamicAssembly(new AssemblyName("StreamlessTypefaces"), AssemblyBuilderAccess.Run)
+                .DefineDynamicModule("StreamlessTypefaces");
+            var type = module.DefineType("StreamlessPlatformTypeface", TypeAttributes.Public | TypeAttributes.Sealed,
+                typeof(StreamlessTypeface), [typeof(IPlatformTypeface)]);
+            type.DefineDefaultConstructor(MethodAttributes.Public);
+            return type.CreateType();
+        });
+
         private IPlatformTypeface _inner = null!;
 
         public static IPlatformTypeface Wrap(IPlatformTypeface inner)
         {
-            var typeface = Create<IPlatformTypeface, StreamlessTypeface>();
-            ((StreamlessTypeface)(object)typeface)._inner = inner;
-            return typeface;
+            var typeface = (StreamlessTypeface)Activator.CreateInstance(s_type.Value)!;
+            typeface._inner = inner;
+            return (IPlatformTypeface)typeface;
         }
 
-        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
+        public virtual string FamilyName => _inner.FamilyName;
+        public virtual FontWeight Weight => _inner.Weight;
+        public virtual FontStyle Style => _inner.Style;
+        public virtual FontStretch Stretch => _inner.Stretch;
+        public virtual FontSimulations FontSimulations => _inner.FontSimulations;
+
+        public virtual bool TryGetTable(OpenTypeTag tag, out ReadOnlyMemory<byte> table) =>
+            _inner.TryGetTable(tag, out table);
+
+        public virtual bool TryGetStream([NotNullWhen(true)] out Stream? stream)
         {
-            if (targetMethod!.Name == nameof(IPlatformTypeface.TryGetStream))
-            {
-                args![0] = null;
-                return false;
-            }
-            return targetMethod.Name == nameof(IDisposable.Dispose) ? null : targetMethod.Invoke(_inner, args);
+            stream = null;
+            return false;
         }
+
+        public virtual void Dispose() { }
     }
 }

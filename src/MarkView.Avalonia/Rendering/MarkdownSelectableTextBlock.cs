@@ -2,7 +2,6 @@
 // Distributed under the MIT license. See the LICENSE.md file in the project root for more information.
 
 using System.Diagnostics.CodeAnalysis;
-using System.Runtime.CompilerServices;
 using System.Text;
 
 using Avalonia;
@@ -77,9 +76,6 @@ public sealed class MarkdownSelectableTextBlock : TextBlock
     /// <inheritdoc />
     protected override Size MeasureOverride(Size availableSize)
     {
-        // Avalonia leaves inlines unstyled after a change to the application's styles
-        // (https://github.com/AvaloniaUI/Avalonia/issues/22505).
-        StyledInlinesTextBlock.ApplyInlineStyling(Inlines);
         _measuredSinceArrange = true;
         return base.MeasureOverride(availableSize);
     }
@@ -100,80 +96,6 @@ public sealed class MarkdownSelectableTextBlock : TextBlock
         _measuredSinceArrange = false;
         _arrangedSize = finalSize;
         return base.ArrangeOverride(finalSize);
-    }
-
-    /// <inheritdoc />
-    protected override TextLayout CreateTextLayout(string? text)
-    {
-        // Avalonia ends a TextBlock's text with a TextEndOfParagraph run, and hit testing then places the
-        // characters of a right-to-left run that ends the paragraph one position off: a selection or a find
-        // match over them misses a character or has no width. A text source that ends without that run, as
-        // the one of a TextLayout built from a string does, measures them right. Remove once
-        // https://github.com/AvaloniaUI/Avalonia/issues/22530 is fixed.
-        if (_textRuns is not { } runs || !HasRightToLeftText(runs))
-            return base.CreateTextLayout(text);
-
-        if (!ReferenceEquals(runs, _cachedRuns))
-        {
-            // Avalonia rebuilds the runs whenever the text or its formatting changes, so the shaped runs
-            // cached for the previous ones are stale.
-            _textRunCache.Invalidate();
-            _cachedRuns = runs;
-        }
-
-        var defaultProperties = new GenericTextRunProperties(
-            new Typeface(FontFamily, FontStyle, FontWeight, FontStretch),
-            FontSize,
-            TextDecorations,
-            Foreground,
-            fontFeatures: FontFeatures);
-        var paragraphProperties = new GenericTextParagraphProperties(
-            FlowDirection, IsMeasureValid ? TextAlignment : TextAlignment.Left, true, false,
-            defaultProperties, TextWrapping, LineHeight, 0, LetterSpacing);
-        if (LineSpacing != 0)
-        {
-            try
-            {
-                SetLineSpacing(paragraphProperties, LineSpacing);
-            }
-            catch (MissingMethodException)
-            {
-                return base.CreateTextLayout(text);
-            }
-        }
-        var maxSize = GetMaxSizeFromConstraint();
-        return new TextLayout(
-            new ParagraphTextSource(new InlinesTextSource(runs)),
-            paragraphProperties,
-            TextTrimming,
-            maxSize.Width,
-            maxSize.Height,
-            MaxLines,
-            _textRunCache);
-    }
-
-    // TextParagraphProperties.LineSpacing has an internal setter, which TextBlock sets.
-    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "set_LineSpacing")]
-    private static extern void SetLineSpacing(TextParagraphProperties properties, double value);
-
-    private readonly TextRunCache _textRunCache = new();
-    private IReadOnlyList<TextRun>? _cachedRuns;
-
-    private static bool HasRightToLeftText(IReadOnlyList<TextRun> runs)
-    {
-        foreach (var run in runs)
-        {
-            if (run is TextCharacters && TextDirection.HasRightToLeft(run.Text.Span))
-                return true;
-        }
-        return false;
-    }
-
-    /// <summary>The text of a <see cref="TextBlock"/>, ended by <c>null</c> rather than a <see cref="TextEndOfParagraph"/>.</summary>
-    private sealed class ParagraphTextSource(ITextSource source) : ITextSource
-    {
-        public TextRun? GetTextRun(int textSourceIndex) =>
-            source.GetTextRun(textSourceIndex) is var run and not TextEndOfParagraph ? run : null;
     }
 
     /// <inheritdoc />
@@ -225,32 +147,13 @@ public sealed class MarkdownSelectableTextBlock : TextBlock
     {
         if (TextLayout == null || Inlines == null) return null;
         var adjusted = new Point(point.X - Padding.Left, point.Y - Padding.Top);
-        if (!IsOnLineText(TextLayout, adjusted)) return null;
         var hitResult = TextLayout.HitTestPoint(adjusted);
+        if (!hitResult.IsInside) return null;
 
         // TextPosition is a caret stop (FirstCharacterIndex + TrailingLength), which lands
         // one character past a link when the pointer is over the trailing half of its last
         // glyph. FirstCharacterIndex is the character cluster actually under the pointer.
         return FindHyperlinkAtIndex(Inlines, hitResult.CharacterHit.FirstCharacterIndex);
-    }
-
-    // TextHitTestResult.IsInside can't be used: TextLayout.HitTestPoint compares the layout-wide
-    // Y against the hit line's own height, so every line below the first reads as outside and
-    // a link that wrapped onto a later line could never be clicked. It also compares X against
-    // 0…Width rather than the line's own Start, so a link on a right-to-left, centred or
-    // right-aligned line could never be clicked either.
-    // Remove once https://github.com/AvaloniaUI/Avalonia/pull/22433 is released, if it fixes both.
-    private static bool IsOnLineText(TextLayout layout, Point point)
-    {
-        if (point.Y < 0) return false;
-        var top = 0.0;
-        foreach (var line in layout.TextLines)
-        {
-            if (point.Y < top + line.Height)
-                return point.X >= line.Start && point.X <= line.Start + line.Width;
-            top += line.Height;
-        }
-        return false;
     }
 
     private static MarkdownHyperlink? FindHyperlinkAtIndex(InlineCollection inlines, int targetIndex)
