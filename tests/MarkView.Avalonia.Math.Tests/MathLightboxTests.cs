@@ -96,6 +96,22 @@ public class MathLightboxTests
     }
 
     [AvaloniaFact]
+    public async Task The_blank_space_between_a_formula_s_glyphs_opens_it_too()
+    {
+        // The middle of the formula is the blank space of \qquad, with no ink under the pointer.
+        using var f = await ShowAsync("$$\na \\qquad\\qquad b\n$$");
+        var centre = f.Image.TranslatePoint(new Point(f.Image.Bounds.Width / 2, f.Image.Bounds.Height / 2), f.Window)!.Value;
+
+        // The pointer is over the formula there, so it shows the zoom cursor.
+        f.Window.MouseMove(centre);
+        Assert.True(f.Image.IsPointerOver);
+
+        f.Click(f.Image);
+
+        Assert.NotNull(f.Viewer.Lightbox);
+    }
+
+    [AvaloniaFact]
     public async Task A_formula_wider_than_the_lightbox_is_shrunk_to_fit()
     {
         var wide = string.Join(" + ", Enumerable.Range(1, 60).Select(i => $"x_{{{i}}}"));

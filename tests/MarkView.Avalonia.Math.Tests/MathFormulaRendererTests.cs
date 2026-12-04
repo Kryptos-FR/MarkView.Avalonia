@@ -157,7 +157,14 @@ public class MathFormulaRendererTests
         using (var context = target.Open())
             picture.Draw(context, new Rect(picture.Size), new Rect(new Point(5, 7), picture.Size * 2));
 
-        var drawn = target.GetBounds();
+        // The whole destination first, in a transparent brush, so that the pointer is over the formula
+        // between its glyphs too; then the formula's shapes.
+        Assert.Equal(2, target.Children.Count);
+        var box = Assert.IsType<GeometryDrawing>(target.Children[0]);
+        Assert.Equal(Colors.Transparent, Assert.IsAssignableFrom<ISolidColorBrush>(box.Brush).Color);
+        Assert.Null(box.Pen);
+        Assert.Equal(new Rect(5, 7, picture.Size.Width * 2, picture.Size.Height * 2), box.GetBounds());
+        var drawn = target.Children[1].GetBounds();
         Assert.Equal(5 + 2 * ink.X, drawn.X, 3);
         Assert.Equal(7 + 2 * ink.Y, drawn.Y, 3);
         Assert.Equal(2 * ink.Width, drawn.Width, 3);

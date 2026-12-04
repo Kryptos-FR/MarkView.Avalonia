@@ -12,7 +12,9 @@ namespace MarkView.Avalonia.Math.Painting;
 /// </summary>
 /// <remarks>
 /// Unlike a <see cref="DrawingImage"/>, which is as large as the ink of its drawing, the box keeps the
-/// formula's blank edges, so that formulas line up as CSharpMath placed them.
+/// formula's blank edges, so that formulas line up as CSharpMath placed them. The whole box is filled
+/// with a transparent brush first, so that the pointer is over the formula anywhere in it, not only over
+/// its ink: a zoomable formula shows its cursor and takes clicks between its glyphs too.
 /// </remarks>
 internal sealed class FormulaImage(Drawing drawing, Size size) : IImage
 {
@@ -28,6 +30,7 @@ internal sealed class FormulaImage(Drawing drawing, Size size) : IImage
         var transform = Matrix.CreateTranslation(-sourceRect.X, -sourceRect.Y)
             * Matrix.CreateScale(destRect.Width / sourceRect.Width, destRect.Height / sourceRect.Height)
             * Matrix.CreateTranslation(destRect.X, destRect.Y);
+        context.FillRectangle(Brushes.Transparent, destRect);
         using (context.PushClip(destRect))
         using (context.PushTransform(transform))
             drawing.Draw(context);
