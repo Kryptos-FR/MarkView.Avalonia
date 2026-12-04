@@ -26,6 +26,8 @@ namespace MarkView.Avalonia.Rendering.Inlines;
 /// YouTube video links (produced by UseMediaLinks) are rendered as clickable thumbnails.
 /// An image that cannot be loaded is replaced by a <c>markdown-image-failed</c> placeholder. With
 /// <see cref="AvaloniaRenderer.IsLazyRenderingEnabled"/>, an image not cached yet starts loading once it nears the viewport.
+/// A link whose URL <see cref="AvaloniaRenderer.UrlTransform"/> drops is written as its text alone, and an image
+/// as its placeholder, without being loaded.
 /// While <see cref="AvaloniaRenderer.IsProvisional"/> holds for a link or image (its address may still be
 /// growing), a link keeps its text, class and title but gets no <see cref="MarkdownHyperlink.NavigateUri"/>,
 /// and an image (a YouTube one included) is written as its alt text in a plain <see cref="Run"/>, nothing being loaded.
@@ -67,11 +69,17 @@ public sealed partial class LinkInlineRenderer : AvaloniaObjectRenderer<LinkInli
         if (obj.FirstChild is LinkInline { IsImage: true, NextSibling: null } onlyImage && ThemeImages.IsSecond(onlyImage))
             return;
 
-        var url = renderer.ResolveUrl(obj.Url ?? string.Empty);
+        // A provisional address is still growing: the transform judges it once complete.
+        var url = provisional ? null : renderer.ResolveUrl(obj.Url ?? string.Empty);
+        if (!provisional && url is null)
+        {
+            renderer.WriteChildren(obj);
+            return;
+        }
 
         var hyperlink = new MarkdownHyperlink
         {
-            NavigateUri = !provisional && Uri.TryCreate(url, UriKind.RelativeOrAbsolute, out var uri) ? uri : null,
+            NavigateUri = url is not null && Uri.TryCreate(url, UriKind.RelativeOrAbsolute, out var uri) ? uri : null,
             Title = string.IsNullOrEmpty(obj.Title) ? null : obj.Title,
         };
         hyperlink.Classes.Add("markdown-link");
@@ -110,8 +118,12 @@ public sealed partial class LinkInlineRenderer : AvaloniaObjectRenderer<LinkInli
                 return ThemeImages.Unmarked(obj);
             return partner is null ? null : ThemeImages.Unmarked(partner);
         }
+        var themed = picture is not null || mark is not null;
+        // The address shown in the current theme (null: nothing in this theme), and what the URL transform
+        // makes of it (null as well when it drops the address, which then shows the image's placeholder).
         var shown = UrlFor(IsDarkTheme());
-        var url = renderer.ResolveUrl(shown ?? ThemeImages.Unmarked(obj));
+        var url = shown is null ? null : renderer.ResolveUrl(shown, MarkdownUrlKind.Image);
+        var dropped = shown is not null && url is null;
         var altText = ExtractAltText(obj);
 
         var image = new Image();
@@ -150,11 +162,21 @@ public sealed partial class LinkInlineRenderer : AvaloniaObjectRenderer<LinkInli
             image.StretchDirection = StretchDirection.DownOnly;
         }
 
+        if (!themed && dropped)
+        {
+            renderer.WriteInline(image);
+            ShowFailurePlaceholder(renderer, image, altText);
+            return;
+        }
+
         image.Tag = url;
         // Can be saved, under the name its address gives it.
-        ImageExport.SetFileName(image, ImageExport.FileNameFromUrl(url));
+        if (url is not null)
+            ImageExport.SetFileName(image, ImageExport.FileNameFromUrl(url));
 
-        if (picture is null && mark is null)
+        // Shows the placeholder of a themed image once it is written; set only for a themed image.
+        Action? showDropped = null;
+        if (!themed)
         {
             StartLoading(renderer, image, url, () => ShowFailurePlaceholder(renderer, image, altText));
         }
@@ -162,7 +184,11 @@ public sealed partial class LinkInlineRenderer : AvaloniaObjectRenderer<LinkInli
         {
             // Assigned at once; the failure callback, which uses it through ApplyTheme, runs after a load.
             Action<string?> load = _ => { };
-            load = StartLoading(renderer, image, shown is null ? null : url, () =>
+            load = StartLoading(renderer, image, url, Failed);
+            ThemeTracking.ReapplyOnThemeChange(image, ApplyTheme);
+            showDropped = Failed;
+
+            void Failed()
             {
                 // The placeholder follows the theme too: it gives the image back for another address.
                 var placeholder = ShowFailurePlaceholder(renderer, image, altText);
@@ -172,27 +198,23 @@ public sealed partial class LinkInlineRenderer : AvaloniaObjectRenderer<LinkInli
                         container.Child = image;
                     ApplyTheme();
                 });
-            });
-            ThemeTracking.ReapplyOnThemeChange(image, ApplyTheme);
+            }
 
             void ApplyTheme()
             {
-                var themed = UrlFor(IsDarkTheme());
-                if (themed is not null)
-                {
-                    var resolved = renderer.ResolveUrl(themed);
-                    image.Tag = resolved;
+                var themedUrl = UrlFor(IsDarkTheme());
+                var resolved = themedUrl is null ? null : renderer.ResolveUrl(themedUrl, MarkdownUrlKind.Image);
+                image.Tag = resolved;
+                if (resolved is not null)
                     ImageExport.SetFileName(image, ImageExport.FileNameFromUrl(resolved));
-                    load(resolved);
-                }
-                else
-                {
-                    load(null);
-                }
-                if (themed is null || string.IsNullOrEmpty(altText))
+                load(resolved);
+                if (themedUrl is null || string.IsNullOrEmpty(altText))
                     AutomationRoles.Hide(image);
                 else
                     image.ClearValue(AutomationProperties.AccessibilityViewProperty);
+                // The address for this theme was dropped by the URL transform.
+                if (themedUrl is not null && resolved is null)
+                    Failed();
             }
         }
 
@@ -201,6 +223,10 @@ public sealed partial class LinkInlineRenderer : AvaloniaObjectRenderer<LinkInli
             ImageZoom.MakeZoomable(renderer, image);
 
         renderer.WriteInline(image);
+        // A themed image whose address for the current theme was dropped: its placeholder, which still
+        // follows the theme.
+        if (dropped)
+            showDropped?.Invoke();
     }
 
     /// <summary>
@@ -441,8 +467,18 @@ public sealed partial class LinkInlineRenderer : AvaloniaObjectRenderer<LinkInli
     private static void WriteYoutubeEmbed(AvaloniaRenderer renderer, LinkInline obj, string videoId)
     {
         if (!Uri.TryCreate(obj.Url, UriKind.Absolute, out var videoUri)) return;
+        if (renderer.TransformUrl(videoUri.ToString(), MarkdownUrlKind.Link) is not { } videoUrl
+            || !Uri.TryCreate(videoUrl, UriKind.Absolute, out videoUri))
+        {
+            // Without its link, the thumbnail would be a picture nobody asked for: written as a dropped image.
+            var image = new Image();
+            image.Classes.Add("markdown-image");
+            renderer.WriteInline(image);
+            ShowFailurePlaceholder(renderer, image, ExtractAltText(obj));
+            return;
+        }
 
-        var thumbnailUrl = $"https://img.youtube.com/vi/{videoId}/hqdefault.jpg";
+        var thumbnailUrl = renderer.TransformUrl($"https://img.youtube.com/vi/{videoId}/hqdefault.jpg", MarkdownUrlKind.Image);
 
         var thumbnail = new Image();
         thumbnail.Classes.Add("markdown-youtube-thumbnail");
@@ -480,7 +516,9 @@ public sealed partial class LinkInlineRenderer : AvaloniaObjectRenderer<LinkInli
         AutomationProperties.SetControlTypeOverride(button, AutomationControlType.Hyperlink);
         AutomationProperties.SetName(button, string.IsNullOrEmpty(altText) ? videoUri.ToString() : altText);
 
-        StartLoading(renderer, thumbnail, thumbnailUrl);
+        // A thumbnail the URL transform dropped is never loaded.
+        if (thumbnailUrl is not null)
+            StartLoading(renderer, thumbnail, thumbnailUrl);
 
         overlayGrid.Children.Add(thumbnail);
         overlayGrid.Children.Add(playOverlay);

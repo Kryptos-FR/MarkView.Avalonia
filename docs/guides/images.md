@@ -54,6 +54,7 @@ An image whose address ends with `#gh-dark-mode-only` shows only in a dark theme
 - A marked image on its own shows nothing in the other theme: it is not loaded, takes no room and is hidden from screen readers, but is still copied with a selection, and a link around it is still reached with Tab.
 - The mark is not part of the address the [image loaders](custom-extensions.md#writing-a-custom-image-loader) get. It works for an HTML `<img>` too; the HTML way of doing this, `<picture>` with `prefers-color-scheme` sources, is in the [HTML subset](markdown.md#html-subset).
 - The theme is the application's (`Application.ActualThemeVariant`); a viewer on a hidden tab catches up when it is shown.
+- With a [`UrlTransform`](displaying-documents.md#filtering-links-and-images), the address for each theme goes through it as an image when that theme is shown, `<picture>` sources included; one it drops shows the [placeholder](#images-that-fail-to-load) in that theme only.
 
 ## Images that fail to load
 
