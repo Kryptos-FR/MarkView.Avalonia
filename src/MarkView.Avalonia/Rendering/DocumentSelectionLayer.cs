@@ -50,6 +50,11 @@ internal sealed class DocumentSelectionLayer : Control
     private int? _anchor;
     private int? _focus;
 
+    // What the last press selects at a time (a double-click words, a triple-click paragraphs), and the unit it
+    // selected, which a drag from that press keeps selected.
+    private SelectionUnit _unit;
+    private (int Start, int End) _pressedUnit;
+
     // The range last reported through SelectionChanged; null when it was empty.
     private (int Start, int End)? _reportedRange;
 
@@ -447,15 +452,15 @@ internal sealed class DocumentSelectionLayer : Control
     /// <summary>
     /// Called by <see cref="MarkdownViewer"/> when a left-button press is detected.
     /// <paramref name="posInLayer"/> is the pointer position in this control's coordinate space.
-    /// Clears previous selection and records the new anchor.
+    /// Clears previous selection and records the new anchor. The second press of a double-click
+    /// (<paramref name="clickCount"/> 2) selects the word under the pointer, and a further one its paragraph
+    /// (see <see cref="UnitAround"/>).
     /// </summary>
-    public void OnPointerPressed(Point posInLayer)
+    public void OnPointerPressed(Point posInLayer, int clickCount = 1)
     {
         ClearSelection();
-        var offset = HitTestOffset(posInLayer);
-        if (offset is null) return;
-        _anchor = offset;
-        _focus = offset;
+        if (HitTestPosition(posInLayer) is { } hit)
+            StartAt(hit, clickCount);
     }
 
     /// <summary>Whether a press has set where a selection starts (a drag from there selects).</summary>
@@ -464,40 +469,174 @@ internal sealed class DocumentSelectionLayer : Control
     /// <summary>
     /// Called by <see cref="MarkdownViewer"/> for a press beside the text that no control in the document took:
     /// clears the selection and starts the next one at the text position nearest to <paramref name="posInLayer"/>
-    /// (see <see cref="NearestOffset"/>). Returns <c>false</c> when there is no text to start at.
+    /// (see <see cref="NearestOffset"/>), or selects the word or paragraph there, as
+    /// <see cref="OnPointerPressed"/> does. Returns <c>false</c> when there is no text to start at.
     /// </summary>
-    public bool OnPointerPressedBesideText(Point posInLayer)
+    public bool OnPointerPressedBesideText(Point posInLayer, int clickCount = 1)
     {
         ClearSelection();
-        var offset = NearestOffset(posInLayer);
-        if (offset is null) return false;
-        _anchor = offset;
-        _focus = offset;
+        if (NearestPosition(posInLayer) is not { } hit) return false;
+        StartAt(hit, clickCount);
         return true;
+    }
+
+    /// <summary>
+    /// Starts the selection at <paramref name="hit"/>: an empty one at its offset after a single click, the
+    /// word or the paragraph of its character after a double or a triple one.
+    /// </summary>
+    private void StartAt(HitPosition hit, int clickCount)
+    {
+        _unit = clickCount switch
+        {
+            <= 1 => SelectionUnit.Character,
+            2 => SelectionUnit.Word,
+            _ => SelectionUnit.Paragraph,
+        };
+        if (_unit == SelectionUnit.Character)
+        {
+            _anchor = hit.Offset;
+            _focus = hit.Offset;
+            return;
+        }
+
+        _pressedUnit = UnitAround(hit.Character, _unit);
+        _anchor = _pressedUnit.Start;
+        _focus = _pressedUnit.End;
+        InvalidateVisual();
+        ReportSelectionChange();
     }
 
     /// <summary>
     /// Updates the focus end of selection during a drag.
     /// <paramref name="posInLayer"/> is the pointer position in this control's coordinate space.
+    /// After a double or a triple click, the selection keeps the word or paragraph it selected and grows a whole
+    /// word or paragraph at a time, as in a browser.
     /// </summary>
     public void OnPointerMoved(Point posInLayer)
     {
         if (_anchor is null) return;
         IsSelecting = true;
-        var offset = HitTestOffset(posInLayer) ?? NearestOffset(posInLayer);
-        if (offset is null) return;
-        _focus = offset;
+        if ((HitTestPosition(posInLayer) ?? NearestPosition(posInLayer)) is not { } hit) return;
+        // Past the unit the press selected, the selection takes in the whole unit under the pointer.
+        if (_unit == SelectionUnit.Character)
+            _focus = hit.Offset;
+        else if (hit.Character >= _pressedUnit.End)
+            (_anchor, _focus) = (_pressedUnit.Start, UnitAround(hit.Character, _unit).End);
+        else if (hit.Character < _pressedUnit.Start)
+            (_anchor, _focus) = (_pressedUnit.End, UnitAround(hit.Character, _unit).Start);
+        else
+            (_anchor, _focus) = (_pressedUnit.Start, _pressedUnit.End);
         InvalidateVisual();
         ReportSelectionChange();
     }
 
+    // ── Words and paragraphs ──────────────────────────────────────────────────
+
+    /// <summary>What a press selects at a time.</summary>
+    private enum SelectionUnit { Character, Word, Paragraph }
+
+    /// <summary>
+    /// The range of the word or paragraph (<paramref name="unit"/>) that the character at absolute offset
+    /// <paramref name="character"/> is part of, in its entry. A paragraph is the entry's text between line breaks
+    /// (a line, in a code block). A word is a run of word characters (see <see cref="IsWordAt"/>), a run of
+    /// spaces, or a single other character. Between entries, an empty range there.
+    /// </summary>
+    private (int Start, int End) UnitAround(int character, SelectionUnit unit)
+    {
+        if (Locate(character) is not var (entry, local) || local < 0 || local >= entry.PlainText.Length)
+            return (character, character);
+
+        var text = entry.PlainText;
+        var (start, end) = unit == SelectionUnit.Paragraph ? LineAround(text, local) : WordAround(text, local);
+        return (entry.AbsStart + start, entry.AbsStart + end);
+    }
+
+    /// <summary>The line of <paramref name="text"/> that the character at <paramref name="index"/> is in, or ends.</summary>
+    private static (int Start, int End) LineAround(string text, int index)
+    {
+        var start = text.AsSpan(0, index).LastIndexOfAny(LineBreaks) + 1;
+        var end = text.AsSpan(index).IndexOfAny(LineBreaks);
+        return (start, end < 0 ? text.Length : index + end);
+    }
+
+    /// <summary>The word, run of spaces or single character of <paramref name="text"/> at <paramref name="index"/>.</summary>
+    private static (int Start, int End) WordAround(string text, int index)
+    {
+        // A hit inside a surrogate pair is on the pair.
+        if (index > 0 && char.IsLowSurrogate(text[index]) && char.IsHighSurrogate(text[index - 1]))
+            index--;
+
+        Func<string, int, bool> inRun;
+        if (IsWordAt(text, index))
+            inRun = IsWordAt;
+        else if (IsSpaceAt(text, index))
+            inRun = IsSpaceAt;
+        else
+            return (index, index + RuneLengthAt(text, index));
+
+        var start = index;
+        while (start > 0)
+        {
+            var previous = start - (start > 1 && char.IsLowSurrogate(text[start - 1]) && char.IsHighSurrogate(text[start - 2]) ? 2 : 1);
+            if (!inRun(text, previous)) break;
+            start = previous;
+        }
+        var end = index;
+        while (end < text.Length && inRun(text, end))
+            end += RuneLengthAt(text, end);
+        return (start, end);
+    }
+
+    private static int RuneLengthAt(string text, int index) =>
+        Rune.DecodeFromUtf16(text.AsSpan(index), out _, out var length) == OperationStatus.Done ? length : 1;
+
+    /// <summary>
+    /// Whether the character at <paramref name="index"/> is part of a word: a word character (as for Find's whole
+    /// words, plus combining marks), an apostrophe between two letters ("don't"), or a dot or a comma between two
+    /// digits ("3.14", "1,000").
+    /// </summary>
+    private static bool IsWordAt(string text, int index)
+    {
+        Rune.DecodeFromUtf16(text.AsSpan(index), out var rune, out var length);
+        if (IsWordCharacter(rune) || Rune.GetUnicodeCategory(rune)
+                is System.Globalization.UnicodeCategory.NonSpacingMark or System.Globalization.UnicodeCategory.SpacingCombiningMark)
+            return true;
+
+        Func<Rune, bool> joins = rune.Value switch
+        {
+            '\'' or '\u2019' => Rune.IsLetter,
+            '.' or ',' => Rune.IsDigit,
+            _ => _ => false,
+        };
+        return Rune.DecodeLastFromUtf16(text.AsSpan(0, index), out var before, out _) == OperationStatus.Done && joins(before)
+            && Rune.DecodeFromUtf16(text.AsSpan(index + length), out var after, out _) == OperationStatus.Done && joins(after);
+    }
+
+    /// <summary>Whether the character at <paramref name="index"/> is a space, other than a line break.</summary>
+    private static bool IsSpaceAt(string text, int index) =>
+        char.IsWhiteSpace(text[index]) && !LineBreaks.Contains(text[index]);
+
+    // The characters a paragraph's text breaks lines at: '\n', from a hard line break or in code, and the others a
+    // renderer may have written.
+    private static readonly SearchValues<char> LineBreaks = SearchValues.Create("\n\v\r\f\u0085\u2028\u2029");
+
     // ── Hit testing ───────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// A position in the document: <see cref="Offset"/>, the absolute offset between characters nearest to a point
+    /// (where a selection starts or ends), and <see cref="Character"/>, the absolute offset of the character
+    /// under or nearest to it (what a double-click selects the word of).
+    /// </summary>
+    private readonly record struct HitPosition(int Offset, int Character);
 
     /// <summary>
     /// Returns the absolute char offset at <paramref name="posInLayer"/>, or null if no entry
     /// was hit. Used for selection anchor/focus.
     /// </summary>
-    public int? HitTestOffset(Point posInLayer)
+    public int? HitTestOffset(Point posInLayer) => HitTestPosition(posInLayer)?.Offset;
+
+    /// <summary>The position at <paramref name="posInLayer"/>, or null if no entry was hit.</summary>
+    private HitPosition? HitTestPosition(Point posInLayer)
     {
         var (first, end) = EntriesAcross(posInLayer.Y, posInLayer.Y);
         for (var i = first; i < end; i++)
@@ -517,15 +656,18 @@ internal sealed class DocumentSelectionLayer : Control
             // A block control is a single position: its top half is before it, its bottom half after.
             if (entry.TextBlock is not { } textBlock)
                 // Stryker disable once Equality : which side the exact middle falls on is arbitrary
-                return entry.AbsStart + (localPos.Value.Y < entry.Element.Bounds.Height / 2 ? 0 : 1);
+                return new HitPosition(entry.AbsStart + (localPos.Value.Y < entry.Element.Bounds.Height / 2 ? 0 : 1), entry.AbsStart);
 
             var textPos = new Point(localPos.Value.X - textBlock.Padding.Left,
                                     localPos.Value.Y - textBlock.Padding.Top);
-            var hit = textBlock.TextLayout.HitTestPoint(textPos);
-            return entry.AbsStart + hit.TextPosition;
+            return ToPosition(entry, textBlock.TextLayout.HitTestPoint(textPos));
         }
         return null;
     }
+
+    /// <summary>The position of a hit test of <paramref name="entry"/>'s text.</summary>
+    private static HitPosition ToPosition(IndexEntry entry, TextHitTestResult hit) =>
+        new(entry.AbsStart + hit.TextPosition, entry.AbsStart + hit.CharacterHit.FirstCharacterIndex);
 
     /// <summary>
     /// The text position nearest to <paramref name="posInLayer"/>, for a press or drag beside the text, as in a
@@ -534,7 +676,14 @@ internal sealed class DocumentSelectionLayer : Control
     /// whichever is closer (above on a tie); above or below all text, the document's start or end. Only the
     /// top-level blocks next to the pointer are looked at. <c>null</c> when no entry has been laid out.
     /// </summary>
-    internal int? NearestOffset(Point posInLayer)
+    internal int? NearestOffset(Point posInLayer) => NearestPosition(posInLayer)?.Offset;
+
+    /// <summary>
+    /// The position nearest to <paramref name="posInLayer"/>, as <see cref="NearestOffset"/> finds it, with the
+    /// character on that side: the line's first or last one, the last one of the text above or the first one
+    /// of the text below.
+    /// </summary>
+    private HitPosition? NearestPosition(Point posInLayer)
     {
         var y = posInLayer.Y;
         var (first, end) = EntriesNear(y);
@@ -559,27 +708,27 @@ internal sealed class DocumentSelectionLayer : Control
         }
 
         if (beside is not null)
-            return OffsetBeside(beside, posInLayer);
+            return PositionBeside(beside, posInLayer);
         // Stryker disable once Equality : which side an exactly centred press falls on is arbitrary
-        if (above is not null && aboveDistance <= belowDistance)
-            return above.AbsEnd;
-        return below?.AbsStart ?? above?.AbsEnd;
+        if ((above is not null && aboveDistance <= belowDistance) || below is null)
+            return above is null ? null : new HitPosition(above.AbsEnd, Math.Max(above.AbsStart, above.AbsEnd - 1));
+        return new HitPosition(below.AbsStart, below.AbsStart);
     }
 
     /// <summary>The position in <paramref name="entry"/> on the pointer's height nearest to it.</summary>
-    private static int OffsetBeside(IndexEntry entry, Point posInLayer)
+    private static HitPosition PositionBeside(IndexEntry entry, Point posInLayer)
     {
         var bounds = entry.CachedBounds!.Value;
         if (entry.TextBlock is not { } textBlock)
             // Stryker disable once Equality : which side the exact middle falls on is arbitrary
-            return entry.AbsStart + (posInLayer.Y - bounds.Top < bounds.Height / 2 ? 0 : 1);
+            return new HitPosition(entry.AbsStart + (posInLayer.Y - bounds.Top < bounds.Height / 2 ? 0 : 1), entry.AbsStart);
 
         // Clamped into the block's content width, the hit test gives the start or end of the line on that height.
         var layout = textBlock.TextLayout;
         var x = Math.Clamp(posInLayer.X - bounds.Left - textBlock.Padding.Left, 0,
             Math.Max(0, bounds.Width - textBlock.Padding.Left - textBlock.Padding.Right));
         var y = Math.Clamp(posInLayer.Y - bounds.Top - textBlock.Padding.Top, 0, Math.Max(0, layout.Height - 1));
-        return entry.AbsStart + layout.HitTestPoint(new Point(x, y)).TextPosition;
+        return ToPosition(entry, layout.HitTestPoint(new Point(x, y)));
     }
 
     /// <summary>
