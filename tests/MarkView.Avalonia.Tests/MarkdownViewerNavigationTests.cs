@@ -553,7 +553,7 @@ public class MarkdownViewerNavigationTests
     [InlineData(Key.Up, RawInputModifiers.Alt)]
     [InlineData(Key.OemOpenBrackets, RawInputModifiers.None)]
     [InlineData(Key.A, RawInputModifiers.Meta)]
-    [InlineData(Key.Down, RawInputModifiers.None)]
+    [InlineData(Key.B, RawInputModifiers.None)]
     public void Other_keys_do_not_go_back(Key key, RawInputModifiers modifiers)
     {
         using var f = Show();
@@ -568,7 +568,7 @@ public class MarkdownViewerNavigationTests
     [InlineData(Key.Up, RawInputModifiers.Alt)]
     [InlineData(Key.OemCloseBrackets, RawInputModifiers.None)]
     [InlineData(Key.A, RawInputModifiers.Meta)]
-    [InlineData(Key.Down, RawInputModifiers.None)]
+    [InlineData(Key.B, RawInputModifiers.None)]
     public void Other_keys_do_not_go_forward(Key key, RawInputModifiers modifiers)
     {
         using var f = Show();

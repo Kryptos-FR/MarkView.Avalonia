@@ -173,18 +173,15 @@ public partial class MarkdownViewer
     private void NavigateToAnchor(string anchorId)
     {
         // An anchor in a block not built yet is known once it is.
-        if (!_anchors.ContainsKey(anchorId) && (_deferred is null || !BuildAllBlocksFor(anchorId)))
-            return;
-        SaveHistoryOffset();
-        RecordHistory(Source, always: true);
+        if (_deferred is not null && !_anchors.ContainsKey(anchorId))
+            BuildAllBlocks();
+        if (_anchors.ContainsKey(anchorId))
+        {
+            SaveHistoryOffset();
+            RecordHistory(Source, always: true);
+        }
+        // Also for a missing anchor, which drops the starting point of an earlier jump.
         ScrollToAnchor(anchorId);
-    }
-
-    /// <summary>Builds the blocks not built yet, then tells whether <paramref name="anchorId"/> is among the anchors.</summary>
-    private bool BuildAllBlocksFor(string anchorId)
-    {
-        BuildAllBlocks();
-        return _anchors.ContainsKey(anchorId);
     }
 
     /// <summary>
