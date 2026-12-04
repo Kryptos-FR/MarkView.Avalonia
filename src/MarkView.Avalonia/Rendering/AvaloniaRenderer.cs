@@ -37,6 +37,35 @@ public class AvaloniaRenderer : RendererBase
     public Uri? BaseUri { get; set; }
 
     /// <summary>
+    /// Opens the content of the images the document shows, before the renderer's own loading of
+    /// <c>avares://</c>, <c>file://</c> and <c>http(s)://</c> URLs, which it falls back to when the resolver
+    /// returns <c>null</c>. <c>null</c> (the default) uses only the renderer's own loading.
+    /// </summary>
+    public IResourceResolver? ResourceResolver { get; set; }
+
+    /// <summary>The resolver image loaders read through: <see cref="ResourceResolver"/>, then the renderer's own loading.</summary>
+    internal IResourceResolver EffectiveResourceResolver =>
+        ResourceResolver is { } resolver ? new FallbackResourceResolver(resolver) : DefaultResourceResolver.Instance;
+
+    /// <summary>
+    /// Whether the document may load the image at <paramref name="url"/>. A <c>file:</c> image is read only
+    /// from the document's own machine: never in a document from <c>http(s)://</c> (see <see cref="BaseUri"/>),
+    /// and one on a network share (<c>file://server/share/...</c>) only in a document from that same server.
+    /// Reading a share opens a connection that, on Windows, signs in with the user's credentials, so a
+    /// document from anywhere else could otherwise collect them.
+    /// </summary>
+    internal bool MayLoadImage(string url)
+    {
+        if (!url.StartsWith("file:", StringComparison.OrdinalIgnoreCase)
+            || !Uri.TryCreate(url, UriKind.Absolute, out var image) || !image.IsFile)
+            return true;
+        if (BaseUri is { Scheme: "http" or "https" })
+            return false;
+        return image.Host.Length == 0
+            || BaseUri is { IsFile: true } document && string.Equals(document.Host, image.Host, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
     /// Controls how images without an explicit "=WxH" size hint are scaled.
     /// Defaults to <see cref="ImageResizeMode.ScaleDownToFit"/>.
     /// </summary>

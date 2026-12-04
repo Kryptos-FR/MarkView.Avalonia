@@ -19,7 +19,7 @@ viewer.UseMermaid();   // MarkView.Avalonia.Mermaid
 ![Screenshot](images/screenshot.png =640x480)
 ```
 
-Relative addresses resolve against `BaseUri` or the folder of `Source` (see [Displaying documents](displaying-documents.md#relative-links-and-images)). Bitmaps (PNG, JPEG, GIF, BMP, WebP…) load from `http` and `https` addresses, embedded resources (`avares://`) and `data:image/…` addresses; a remote response over 64 MB is not loaded. With [lazy rendering](displaying-documents.md#lazy-rendering), an image starts loading when it is about to scroll into view.
+Relative addresses resolve against `BaseUri` or the folder of `Source` (see [Displaying documents](displaying-documents.md#relative-links-and-images)). Bitmaps (PNG, JPEG, GIF, BMP, WebP…) load from `http` and `https` addresses, local files (`file://`), embedded resources (`avares://`), `data:image/…` addresses and whatever a [resource resolver](displaying-documents.md#reading-from-your-own-storage) opens; a remote response over 64 MB is not loaded. A `file://` image loads only from the document's own machine: never in a document from `http(s)://` (its `BaseUri` or `Source`), and one on a network share (`file://server/share/…`) only in a document from that same server, since reading a share signs in to it with the user's credentials on Windows. Any other shows its [placeholder](#images-that-fail-to-load). With [lazy rendering](displaying-documents.md#lazy-rendering), an image starts loading when it is about to scroll into view.
 
 ## Sizing
 
@@ -105,7 +105,7 @@ MarkdownViewerDefaults.ImageCacheSize = 200L * 1024 * 1024; // bytes; 0 turns th
 MarkdownViewerDefaults.ClearImageCache();                    // after the images behind some addresses changed
 ```
 
-- An image is cached under its resolved address and the types of the [image loaders](custom-extensions.md#writing-a-custom-image-loader) in use. A custom loader whose result depends on more than the address (settings passed to its constructor, for instance) should use addresses that tell those results apart, or clear the cache when the settings change.
+- An image is cached under its resolved address, the types of the [image loaders](custom-extensions.md#writing-a-custom-image-loader) in use and the [resource resolver](displaying-documents.md#reading-from-your-own-storage) they read through. The cache keeps that resolver alive as long as it holds images read through it. A custom loader whose result depends on more than the address (settings passed to its constructor, for instance) should use addresses that tell those results apart, or clear the cache when the settings change.
 - A bitmap weighs 4 bytes per pixel (a 1920×1080 photo is about 8 MB); any other image, such as an SVG drawing, as much as a bitmap of its size.
 - Past `ImageCacheSize`, the least recently used images are evicted first. They are never disposed, since a viewer may still show them. Lowering the size evicts the images beyond it at once.
 - An image heavier than a tenth of the size (10 MB by default) is shown but not cached, so one large picture never pushes the others out.
