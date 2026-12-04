@@ -76,6 +76,7 @@ viewer.Source = new Uri("zip://manual/guide/index.md"); // ![](../img/a.png) rea
 - Return `null` for an address the resolver does not handle: the viewer then opens it itself. Throw (or fail the task) for one it handles but cannot read: the image shows its [placeholder](images.md#images-that-fail-to-load) and a `Source` keeps the current document.
 - A task that has already completed when it is returned, as above, renders `Source` before the property setter returns, as for `avares://`.
 - It can be called from any thread and for several images at once. The viewer disposes of the streams it gets.
+- The viewer calls it on the UI thread, so work that takes time (a large archive entry, a network request) belongs on the thread pool (`Task.Run`) or behind an `await`; a `Source` read that way renders after the setter returns.
 - Setting `ResourceResolver` loads `Source` again and re-renders the document. `MarkdownViewerDefaults.ResourceResolver` applies to every viewer that has none of its own.
 
 The same hook covers servers that need credentials, through an `HttpClient` set up for them:

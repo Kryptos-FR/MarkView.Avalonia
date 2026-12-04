@@ -326,7 +326,8 @@ public sealed partial class LinkInlineRenderer : AvaloniaObjectRenderer<LinkInli
         var due = false;
         if (renderer.IsLazyRenderingEnabled)
         {
-            if (url is not null && ImageCache.Shared.TryGet(url, renderer.ImageLoaders, renderer.EffectiveResourceResolver) is { } cached)
+            if (url is not null && renderer.MayLoadImage(url)
+                && ImageCache.Shared.TryGet(url, renderer.ImageLoaders, renderer.EffectiveResourceResolver) is { } cached)
             {
                 image.Source = cached;
                 due = true;
@@ -394,7 +395,8 @@ public sealed partial class LinkInlineRenderer : AvaloniaObjectRenderer<LinkInli
     /// <summary>
     /// Loads <paramref name="url"/> into <paramref name="image"/> through the renderer's image loaders
     /// (index 0 first), reading through its resource resolver, and the shared <see cref="ImageCache"/>. Calls <paramref name="failed"/> when no
-    /// loader returns an image or a loader throws, but not when the load is cancelled.
+    /// loader returns an image or a loader throws, or when the document may not load the image
+    /// (<see cref="AvaloniaRenderer.MayLoadImage"/>), but not when the load is cancelled.
     /// </summary>
     private static async Task LoadImageAsync(
         AvaloniaRenderer renderer,
@@ -404,6 +406,11 @@ public sealed partial class LinkInlineRenderer : AvaloniaObjectRenderer<LinkInli
         Action? failed = null)
     {
         IImage? loaded = null;
+        if (!renderer.MayLoadImage(url))
+        {
+            failed?.Invoke();
+            return;
+        }
         try
         {
             loaded = await ImageCache.Shared.GetOrLoadAsync(url, renderer.ImageLoaders, cancellationToken, renderer.EffectiveResourceResolver);

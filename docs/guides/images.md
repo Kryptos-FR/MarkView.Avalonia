@@ -19,7 +19,7 @@ viewer.UseMermaid();   // MarkView.Avalonia.Mermaid
 ![Screenshot](images/screenshot.png =640x480)
 ```
 
-Relative addresses resolve against `BaseUri` or the folder of `Source` (see [Displaying documents](displaying-documents.md#relative-links-and-images)). Bitmaps (PNG, JPEG, GIF, BMP, WebP…) load from `http` and `https` addresses, embedded resources (`avares://`) and `data:image/…` addresses; a remote response over 64 MB is not loaded. With [lazy rendering](displaying-documents.md#lazy-rendering), an image starts loading when it is about to scroll into view.
+Relative addresses resolve against `BaseUri` or the folder of `Source` (see [Displaying documents](displaying-documents.md#relative-links-and-images)). Bitmaps (PNG, JPEG, GIF, BMP, WebP…) load from `http` and `https` addresses, local files (`file://`), embedded resources (`avares://`), `data:image/…` addresses and whatever a [resource resolver](displaying-documents.md#reading-from-your-own-storage) opens; a remote response over 64 MB is not loaded. A `file://` image loads only from the document's own machine: never in a document from `http(s)://` (its `BaseUri` or `Source`), and one on a network share (`file://server/share/…`) only in a document from that same server, since reading a share signs in to it with the user's credentials on Windows. Any other shows its [placeholder](#images-that-fail-to-load). With [lazy rendering](displaying-documents.md#lazy-rendering), an image starts loading when it is about to scroll into view.
 
 ## Sizing
 

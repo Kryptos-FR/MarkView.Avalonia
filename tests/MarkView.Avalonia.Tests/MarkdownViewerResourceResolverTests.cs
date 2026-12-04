@@ -267,6 +267,86 @@ public class MarkdownViewerResourceResolverTests
         }
     }
 
+    private static bool HasPlaceholder(MarkdownViewer viewer) =>
+        viewer.GetVisualDescendants().OfType<Border>().Any(b => b.Classes.Contains("markdown-image-failed"));
+
+    [AvaloniaFact]
+    public async Task A_file_image_on_a_network_share_is_not_read_in_a_document_from_elsewhere()
+    {
+        var resolver = new MemoryResolver(new Dictionary<string, byte[]>());
+        var (window, viewer) = Show(new MarkdownViewer { ResourceResolver = resolver, Markdown = "![pixel](file://attacker.example/share/pixel.png)" });
+
+        await AsyncTestHelpers.WaitUntilAsync(() => HasPlaceholder(viewer));
+
+        Assert.Empty(resolver.Requests);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task A_file_image_on_a_network_share_is_read_in_a_document_from_the_same_server()
+    {
+        var url = $"file://docs.example/share/{Guid.NewGuid():N}.png";
+        var resolver = new MemoryResolver(new Dictionary<string, byte[]> { [url] = Pixel() });
+        var (window, viewer) = Show(new MarkdownViewer
+        {
+            ResourceResolver = resolver,
+            BaseUri = new Uri("file://DOCS.example/share/guide/"),
+            Markdown = $"![pixel]({url})",
+        });
+
+        var image = Images(viewer).Single();
+        await AsyncTestHelpers.WaitUntilAsync(() => image.Source is not null);
+
+        Assert.Equal([new Uri(url)], resolver.Requests);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task A_local_file_image_is_not_read_in_a_document_from_the_web()
+    {
+        var url = $"file:///tmp/{Guid.NewGuid():N}.png";
+        var resolver = new MemoryResolver(new Dictionary<string, byte[]> { [url] = Pixel() });
+        var (window, viewer) = Show(new MarkdownViewer
+        {
+            ResourceResolver = resolver,
+            BaseUri = new Uri("https://example.com/docs/"),
+            Markdown = $"![pixel]({url})",
+        });
+
+        await AsyncTestHelpers.WaitUntilAsync(() => HasPlaceholder(viewer));
+
+        Assert.Empty(resolver.Requests);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task A_local_file_image_is_read_in_a_markdown_text()
+    {
+        var url = $"file:///tmp/{Guid.NewGuid():N}.png";
+        var resolver = new MemoryResolver(new Dictionary<string, byte[]> { [url] = Pixel() });
+        var (window, viewer) = Show(new MarkdownViewer { ResourceResolver = resolver, Markdown = $"![pixel]({url})" });
+
+        var image = Images(viewer).Single();
+        await AsyncTestHelpers.WaitUntilAsync(() => image.Source is not null);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task A_cached_file_image_is_not_shown_in_a_document_from_the_web()
+    {
+        var url = $"file:///tmp/{Guid.NewGuid():N}.png";
+        var resolver = new MemoryResolver(new Dictionary<string, byte[]> { [url] = Pixel() });
+        var (window, viewer) = Show(new MarkdownViewer { ResourceResolver = resolver, Markdown = $"![pixel]({url})" });
+        await AsyncTestHelpers.WaitUntilAsync(() => Images(viewer).Single().Source is not null);
+
+        viewer.BaseUri = new Uri("https://example.com/docs/");
+        window.UpdateLayout();
+        await AsyncTestHelpers.WaitUntilAsync(() => HasPlaceholder(viewer));
+
+        Assert.Single(resolver.Requests);
+        window.Close();
+    }
+
     [AvaloniaFact]
     public async Task The_same_image_url_read_through_different_resolvers_is_cached_apart()
     {
