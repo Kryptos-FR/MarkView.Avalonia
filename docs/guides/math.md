@@ -81,7 +81,7 @@ viewer.IsImageZoomEnabled = true;
 viewer.UseMath();
 ```
 
-- The formula is drawn as vectors, so it stays sharp at any zoom. It opens fitted to the lightbox, enlarged up to four times its size; a formula wider than the lightbox shrinks to fit.
+- The formula is drawn as vectors, so it stays sharp at any zoom. It opens fitted to the lightbox, enlarged up to twice its size, as a diagram is; a formula wider than the lightbox shrinks to fit.
 - It shows on a card of the page's colour (white, or `#18181B` in dark mode), with half an em of room around it, and follows a theme switch while the lightbox is open.
 - The copy button stays in the document; clicking it never opens the lightbox. The lightbox has no save button for a formula.
 - Inline formulas do not open.

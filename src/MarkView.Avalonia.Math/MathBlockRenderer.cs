@@ -29,11 +29,8 @@ namespace MarkView.Avalonia.Math;
 /// </summary>
 public sealed class MathBlockRenderer : AvaloniaObjectRenderer<MathBlock>
 {
-    /// <summary>
-    /// How far the lightbox enlarges a formula at most to fit it: formulas are drawn as vectors, and at
-    /// the size of the text, so further than a diagram.
-    /// </summary>
-    internal const double LightboxFitEnlargement = 4;
+    /// <summary>How far the lightbox enlarges a formula, drawn as vectors, at most to fit it: as far as a diagram.</summary>
+    internal const double LightboxFitEnlargement = 2;
 
     /// <summary>The space around a formula on its lightbox card, in its natural size: half the font size.</summary>
     internal static readonly Thickness LightboxPadding = new(MathFormulaRenderer.DefaultFontSize / 2);

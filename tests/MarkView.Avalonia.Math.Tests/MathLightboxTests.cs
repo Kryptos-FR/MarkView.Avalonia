@@ -84,12 +84,13 @@ public class MathLightboxTests
         var lightbox = Assert.IsType<ImageLightbox>(f.Viewer.Lightbox);
         Assert.Same(f.Image.Source, lightbox.Image.Source);
         Assert.Equal(Source, AutomationProperties.GetName(lightbox));
-        // Fitted inside the lightbox picture's margin, up to four times the formula's size.
+        // Fitted inside the lightbox picture's margin, up to twice the formula's size.
         var natural = f.Image.Source!.Size;
         var view = new Rect(0, 0, 800, 600).Deflate(lightbox.Image.Margin);
         var fit = System.Math.Min(System.Math.Min(view.Width / natural.Width, view.Height / natural.Height),
             MathBlockRenderer.LightboxFitEnlargement);
-        Assert.True(fit > ImageLightbox.MaxFitEnlargement, $"{fit}");
+        // This formula would fit larger, so it is held at the limit.
+        Assert.Equal(2, fit);
         Assert.Equal(fit, lightbox.Zoom, 9);
         // The card leaves half an em around the formula, at the zoom.
         Assert.Equal(lightbox.Image.Bounds.Width + 16 * fit, lightbox.Backing.Bounds.Width, 0);
