@@ -99,6 +99,9 @@ internal sealed class VirtualizingBlockPanel : StackPanel, IChildIndexProvider
     /// <summary>Whether <paramref name="block"/>, one of <see cref="Panel.Children"/>, is attached.</summary>
     internal bool IsAttached(Control block) => _slots.TryGetValue(block, out var slot) && slot.IsAttached;
 
+    /// <summary>Where <paramref name="block"/>, one of <see cref="Panel.Children"/>, starts in the panel, as of the last measure.</summary>
+    internal double TopOf(Control block) => _slots[block].Top;
+
     /// <summary>
     /// The child of the panel that holds <paramref name="visual"/>, attached or not, or <c>null</c> when it
     /// is not part of the document.

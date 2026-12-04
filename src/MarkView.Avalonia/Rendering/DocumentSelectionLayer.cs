@@ -170,11 +170,75 @@ internal sealed class DocumentSelectionLayer : Control
     /// <summary>Whether a drag is moving the end of the selection, from its first step to <see cref="EndSelecting"/>.</summary>
     public bool IsSelecting { get; private set; }
 
-    /// <summary>The selected range in reading order, <c>null</c> when it is empty.</summary>
-    public (int Start, int End)? SelectedRange =>
-        _anchor is { } anchor && _focus is { } focus && anchor != focus
-            ? (Math.Min(anchor, focus), Math.Max(anchor, focus))
-            : null;
+    /// <summary>
+    /// The selected range in reading order, <c>null</c> when it is empty. Ends at the first text past
+    /// <see cref="VisibleHeight"/>, so that a preview cut by <see cref="MarkdownViewer.MaxLines"/> selects and
+    /// copies only what it shows.
+    /// </summary>
+    public (int Start, int End)? SelectedRange
+    {
+        get
+        {
+            if (_anchor is not { } anchor || _focus is not { } focus || anchor == focus)
+                return null;
+            var (start, end) = (Math.Min(anchor, focus), Math.Max(anchor, focus));
+            if (CutOffset() is { } cut)
+                (start, end) = (Math.Min(start, cut), Math.Min(end, cut));
+            return start == end ? null : (start, end);
+        }
+    }
+
+    /// <summary>
+    /// How far down the document shows, from the top of the layer (see <see cref="MarkdownViewer.MaxLines"/>):
+    /// the text past it can't be selected or copied. Infinity when the whole document shows.
+    /// </summary>
+    internal double VisibleHeight
+    {
+        get;
+        set
+        {
+            if (field.Equals(value)) return;
+            field = value;
+            InvalidateVisual();
+            ReportSelectionChange();
+        }
+    } = double.PositiveInfinity;
+
+    /// <summary>
+    /// The offset where the text past <see cref="VisibleHeight"/> begins: the start of the first line that starts
+    /// at or below it, or the end of the entry before it, or <c>null</c> when the whole document shows. An entry that has no position, as in a
+    /// block the virtualizing panel left out of the visual tree, is past it: the blocks shown are laid out.
+    /// </summary>
+    private int? CutOffset()
+    {
+        if (double.IsPositiveInfinity(VisibleHeight))
+            return null;
+        // Layout rounding can leave a line a fraction of a pixel above the cut it ends at.
+        var cut = VisibleHeight - 0.5;
+        // The end of the last entry shown: a cut between two entries leaves out the separator after it.
+        int? shownEnd = null;
+        foreach (var entry in _entries)
+        {
+            if (IsHidden(entry))
+                continue;
+            if (!EnsureBounds(entry))
+                return shownEnd ?? entry.AbsStart;
+            var bounds = entry.CachedBounds!.Value;
+            if (bounds.Top >= cut)
+                return shownEnd ?? entry.AbsStart;
+            shownEnd = entry.AbsEnd;
+            if (bounds.Bottom <= VisibleHeight + 0.5 || entry.TextBlock is not { } textBlock)
+                continue;
+            var lineTop = bounds.Top + textBlock.Padding.Top;
+            foreach (var line in textBlock.TextLayout.TextLines)
+            {
+                if (lineTop >= cut)
+                    return entry.AbsStart + line.FirstTextSourceIndex;
+                lineTop += line.Height;
+            }
+        }
+        return null;
+    }
 
     /// <summary>Raises <see cref="SelectionChanged"/> when the selected range differs from the one last reported.</summary>
     private void ReportSelectionChange()
