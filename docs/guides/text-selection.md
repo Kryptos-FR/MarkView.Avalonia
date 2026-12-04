@@ -13,9 +13,13 @@ A mouse press beside the text, between two blocks or above or below everything s
 | Gesture / Key | Action |
 |---------------|--------|
 | Click + drag | Select a text range; near or past the top or bottom edge, the document [scrolls](#selecting-more-than-a-screen) |
+| Double-click | Select the word under the pointer; dragging from there extends the selection a word at a time |
+| Triple-click | Select the paragraph under the pointer (a line, in a code block); dragging from there extends the selection a paragraph at a time |
 | `Ctrl+A` | Select all text in the document |
 | `Ctrl+C` | Copy the current selection to the clipboard |
 | Right-click or the menu key | Open the [context menu](#context-menu) |
+
+A word is a run of letters, digits and underscores, with an apostrophe between two letters ("don't") or a dot or comma between two digits ("3.14", "1,000") inside it; a double-click on a space selects the spaces around it, and on punctuation that one character. The space after a word is not selected. Double-clicking a link opens it once, on the first click, and selects the word clicked.
 
 ## Selecting more than a screen
 

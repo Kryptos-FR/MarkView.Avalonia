@@ -47,6 +47,8 @@ public partial class MarkdownViewer : ContentControl
     private ScrollViewer? _scrollViewer;
     private readonly ScrollAnchor _scrollAnchor = new();
     private bool _isDragging;
+    // The click count of the last left press: 2 for the second press of a double-click, and so on.
+    private int _pressClickCount;
     private Point _dragStart;
     private const double DragThreshold = 3.0;
 
@@ -1100,8 +1102,9 @@ public partial class MarkdownViewer : ContentControl
         if (!e.Properties.IsLeftButtonPressed || _selectionLayer is null) return;
         Focus();
         _isDragging = false;
+        _pressClickCount = e.ClickCount;
         _dragStart = e.GetPosition(_selectionLayer);
-        _selectionLayer.OnPointerPressed(_dragStart);
+        _selectionLayer.OnPointerPressed(_dragStart, e.ClickCount);
     }
 
     /// <summary>
@@ -1121,10 +1124,11 @@ public partial class MarkdownViewer : ContentControl
         if (inContent && layer.HasAnchor) return;
 
         var position = e.GetPosition(layer);
-        if (!layer.OnPointerPressedBesideText(position)) return;
+        if (!layer.OnPointerPressedBesideText(position, e.ClickCount)) return;
         _tabStart = null;
         Focus();
         _isDragging = false;
+        _pressClickCount = e.ClickCount;
         _dragStart = position;
         if (!inContent)
             e.Pointer.Capture(content);
@@ -1168,8 +1172,9 @@ public partial class MarkdownViewer : ContentControl
             return;
         }
 
-        // Left click without drag — check for hyperlink. A right click opens the context menu instead.
-        if (e.InitialPressMouseButton == MouseButton.Left && _selectionLayer is not null)
+        // Left click without drag — check for hyperlink. A right click opens the context menu instead, and the
+        // second click of a double-click selects a word of the link the first one opened.
+        if (e.InitialPressMouseButton == MouseButton.Left && _pressClickCount <= 1 && _selectionLayer is not null)
             TryFireHyperlinkClick(e.GetPosition(_selectionLayer));
     }
 
