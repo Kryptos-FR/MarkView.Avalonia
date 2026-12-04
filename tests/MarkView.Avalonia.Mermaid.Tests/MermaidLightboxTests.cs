@@ -55,7 +55,7 @@ public class MermaidLightboxTests
         Assert.Same(ZoomCursor.Instance, f.Image.Cursor);
         Assert.True(f.Image.Focusable);
         Assert.Contains("markdown-image-zoomable", f.Image.Classes);
-        Assert.True(ImageZoom.GetEnlargeToFit(f.Image));
+        Assert.Equal(ImageLightbox.MaxFitEnlargement, ImageZoom.GetMaxFitEnlargement(f.Image));
     }
 
     [AvaloniaFact]

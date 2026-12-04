@@ -72,6 +72,20 @@ Each display formula has a copy button in its top right corner, which copies its
 
 Inline formulas have no button. Selecting a formula, inline or not, copies its source with its delimiters.
 
+## Lightbox
+
+With `IsImageZoomEnabled` on, clicking a display formula, or pressing Enter or Space while it has focus, opens it in the viewer's [lightbox](images.md#lightbox), where it zooms and pans like an image:
+
+```csharp
+viewer.IsImageZoomEnabled = true;
+viewer.UseMath();
+```
+
+- The formula is drawn as vectors, so it stays sharp at any zoom. It opens fitted to the lightbox, enlarged up to four times its size; a formula wider than the lightbox shrinks to fit.
+- It shows on a card of the page's colour (white, or `#18181B` in dark mode), with half an em of room around it, and follows a theme switch while the lightbox is open.
+- The copy button stays in the document; clicking it never opens the lightbox. The lightbox has no save button for a formula.
+- Inline formulas do not open.
+
 ## Colours, cache and streaming
 
 - Formulas are drawn as vector shapes, so they stay sharp at any scale, in the text colour of the theme variant (`#FAFAFA` dark, `#27272A` light), and drawn again when the variant changes. Colours set in the formula (`\color{red}{x}`) are kept.

@@ -3,6 +3,7 @@
 
 using Avalonia;
 using Avalonia.Media;
+using Avalonia.Media.Immutable;
 using Avalonia.Styling;
 
 
@@ -19,11 +20,17 @@ internal static class MathFormulaRenderer
     private const int MaxLatexLength = 10_000;
     private const int MaxBraceNestingDepth = 50;
 
+    /// <summary>The font size formulas are typeset at.</summary>
+    internal const float DefaultFontSize = 16f;
+
+    private static readonly IBrush LightBackground = new ImmutableSolidColorBrush(Color.Parse("#FFFFFF"));
+    private static readonly IBrush DarkBackground = new ImmutableSolidColorBrush(Color.Parse("#18181B"));
+
     /// <summary>
     /// Returns the picture of <paramref name="latex"/> in <paramref name="textColor"/>, from
     /// <see cref="FormulaCache.Shared"/> when it was rendered recently.
     /// </summary>
-    public static IImage Render(string latex, Color textColor, float fontSize = 16f)
+    public static IImage Render(string latex, Color textColor, float fontSize = DefaultFontSize)
     {
         EnsureSafeToRender(latex);
         return FormulaCache.Shared.GetOrAdd(latex, textColor, fontSize, () => Draw(latex, textColor, fontSize));
@@ -83,4 +90,11 @@ internal static class MathFormulaRenderer
         Application.Current?.ActualThemeVariant == ThemeVariant.Dark
             ? Color.Parse("#FAFAFA")
             : Color.Parse("#27272A");
+
+    /// <summary>
+    /// The page colour <see cref="GetThemeTextColor"/> is drawn on, for a formula shown away from the document,
+    /// as in the lightbox: the background Mermaid diagrams are painted on in the same theme.
+    /// </summary>
+    public static IBrush GetThemeBackground() =>
+        Application.Current?.ActualThemeVariant == ThemeVariant.Dark ? DarkBackground : LightBackground;
 }

@@ -1,6 +1,7 @@
 // Copyright (c) Nicolas Musset
 // Distributed under the MIT license. See the LICENSE.md file in the project root for more information.
 
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -23,10 +24,20 @@ namespace MarkView.Avalonia.Math;
 /// (see <see cref="AvaloniaRenderer.IsProvisional"/>) is rendered as a plain code block, its source as
 /// text, until a blank line or another block follows it. With <see cref="AvaloniaRenderer.ShowCodeBlockCopyButton"/>,
 /// the formula is written inside a <c>markdown-math-container</c> grid, with a copy button for its TeX source
-/// in the top right corner.
+/// in the top right corner. With <see cref="MarkdownViewer.IsImageZoomEnabled"/>, clicking a rendered formula
+/// opens it in the viewer's lightbox, on a card of the page's colour, where it can be zoomed and panned.
 /// </summary>
 public sealed class MathBlockRenderer : AvaloniaObjectRenderer<MathBlock>
 {
+    /// <summary>
+    /// How far the lightbox enlarges a formula at most to fit it: formulas are drawn as vectors, and at
+    /// the size of the text, so further than a diagram.
+    /// </summary>
+    internal const double LightboxFitEnlargement = 4;
+
+    /// <summary>The space around a formula on its lightbox card, in its natural size: half the font size.</summary>
+    internal static readonly Thickness LightboxPadding = new(MathFormulaRenderer.DefaultFontSize / 2);
+
     protected override void Write(AvaloniaRenderer renderer, MathBlock obj)
     {
         if (renderer.IsProvisional(obj) && FallbackRenderer(renderer, obj) is { } fallback)
@@ -44,6 +55,13 @@ public sealed class MathBlockRenderer : AvaloniaObjectRenderer<MathBlock>
         };
         // Screen readers read the TeX source, as they do a formula's alt text on the web.
         AutomationProperties.SetName(image, source);
+        // A rendered formula opens in the viewer's lightbox. It is drawn as vectors, so the lightbox may
+        // enlarge it to fit, on a card with some room around the ink, whose colour is set with the source.
+        if (renderer.IsImageZoomEnabled)
+        {
+            ImageZoom.MakeZoomable(renderer, image, LightboxFitEnlargement);
+            ImageZoom.SetBackingPadding(image, LightboxPadding);
+        }
 
         var border = new Border { Child = image };
         border.Classes.Add("markdown-math-block");
@@ -73,7 +91,11 @@ public sealed class MathBlockRenderer : AvaloniaObjectRenderer<MathBlock>
         {
             try
             {
-                image.Source = MathFormulaRenderer.Render(source, MathFormulaRenderer.GetThemeTextColor());
+                var picture = MathFormulaRenderer.Render(source, MathFormulaRenderer.GetThemeTextColor());
+                // The formula is transparent, so the lightbox paints it on the page's colour, set before
+                // the source the lightbox follows.
+                ImageZoom.SetBackground(image, MathFormulaRenderer.GetThemeBackground());
+                image.Source = picture;
             }
             catch (Exception ex)
             {

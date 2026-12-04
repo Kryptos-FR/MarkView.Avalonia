@@ -40,11 +40,11 @@ x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}
 $$
 ```
 
-Formulas follow the theme between light and dark, display formulas get a copy button for their TeX source, and invalid LaTeX shows an error instead of throwing.
+Formulas follow the theme between light and dark, display formulas get a copy button for their TeX source and open in the viewer's lightbox when `IsImageZoomEnabled` is on, and invalid LaTeX shows an error instead of throwing.
 
 ## Documentation
 
-- [Math](https://kryptos-fr.github.io/MarkView.Avalonia/guides/math/): delimiters, the bracket rules, copy, streaming and errors.
+- [Math](https://kryptos-fr.github.io/MarkView.Avalonia/guides/math/): delimiters, the bracket rules, copy, the lightbox, streaming and errors.
 
 The [documentation site](https://kryptos-fr.github.io/MarkView.Avalonia/) covers the whole library, and the [demo](https://kryptos-fr.github.io/MarkView.Avalonia/demo/) shows every feature in the browser.
 

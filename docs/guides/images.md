@@ -61,7 +61,7 @@ When an image cannot be loaded (no loader accepts its address, the server answer
 
 ## Lightbox
 
-With `IsImageZoomEnabled` (off by default), clicking an image opens it in a lightbox over the viewer, as large as fits but never enlarged past its natural size. Mermaid diagrams, drawn as vectors, are enlarged up to twice their size to fit.
+With `IsImageZoomEnabled` (off by default), clicking an image opens it in a lightbox over the viewer, as large as fits but never enlarged past its natural size. Mermaid diagrams, drawn as vectors, are enlarged up to twice their size to fit, and display formulas of the Math package up to four times (see [Math](math.md#lightbox)).
 
 - The mouse wheel, a pinch, or the + and − keys zoom, about the pointer, the pinch or the centre; the toolbar at the bottom has zoom out, zoom in and fit buttons and shows the zoom level. The 0 key fits the picture again.
 - Dragging or the arrow keys pan a picture larger than the lightbox. The zoom goes from the fitted size to eight times the natural size.

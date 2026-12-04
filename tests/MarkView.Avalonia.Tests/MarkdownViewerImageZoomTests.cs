@@ -1105,7 +1105,46 @@ public class MarkdownViewerImageZoomTests
         using var f = await OpenAsync();
 
         Assert.Null(f.Lightbox!.Backing.Background);
-        Assert.False(ImageZoom.GetEnlargeToFit(f.Image));
+        Assert.Equal(1, ImageZoom.GetMaxFitEnlargement(f.Image));
+        Assert.Equal(default, ImageZoom.GetBackingPadding(f.Image));
+    }
+
+    [AvaloniaFact]
+    public async Task The_backing_extends_past_the_picture_by_its_padding_at_the_zoom()
+    {
+        using var f = await OpenAsync(100, 75, configure: image =>
+        {
+            ImageZoom.SetBackground(image, Brushes.Red);
+            ImageZoom.SetBackingPadding(image, new Thickness(8, 4));
+        });
+        var lightbox = f.Lightbox!;
+        Assert.Equal(1, lightbox.Zoom);
+        AssertBounds(lightbox.Image.Bounds.Inflate(new Thickness(8, 4)), lightbox.Backing.Bounds);
+
+        lightbox.ZoomIn();
+        f.Window.UpdateLayout();
+        AssertBounds(lightbox.Image.Bounds.Inflate(new Thickness(10, 5)), lightbox.Backing.Bounds);
+
+        // A padding changed while the lightbox is open, e.g. by a theme, shows at once.
+        ImageZoom.SetBackingPadding(f.Image, new Thickness(4));
+        f.Window.UpdateLayout();
+        AssertBounds(lightbox.Image.Bounds.Inflate(5), lightbox.Backing.Bounds);
+    }
+
+    [AvaloniaFact]
+    public async Task A_picture_is_enlarged_to_fit_up_to_its_own_limit()
+    {
+        // 50 × 30 in 400 × 300 would fit at eight times its size.
+        using var f = await OpenAsync(50, 30, configure: image => image.SetValue(ImageZoom.MaxFitEnlargementProperty, 4.0));
+        Assert.Equal(4, f.Lightbox!.Zoom);
+        AssertBounds(new Rect(100, 90, 200, 120), f.Lightbox.Image.Bounds);
+    }
+
+    [AvaloniaFact]
+    public async Task A_fit_limit_below_one_never_shrinks_a_picture_that_fits()
+    {
+        using var f = await OpenAsync(100, 75, configure: image => image.SetValue(ImageZoom.MaxFitEnlargementProperty, 0.5));
+        Assert.Equal(1, f.Lightbox!.Zoom);
     }
 
     [AvaloniaFact]
@@ -1239,7 +1278,7 @@ public class MarkdownViewerImageZoomTests
     public async Task Zooming_back_to_an_enlarged_fit_fits_the_picture_again()
     {
         // Fitted at twice its natural size, which zooming out goes below.
-        using var f = await OpenAsync(100, 75, configure: image => image.SetValue(ImageZoom.EnlargeToFitProperty, true));
+        using var f = await OpenAsync(100, 75, configure: image => image.SetValue(ImageZoom.MaxFitEnlargementProperty, ImageLightbox.MaxFitEnlargement));
         var lightbox = f.Lightbox!;
         Assert.Equal(ImageLightbox.MaxFitEnlargement, lightbox.Zoom);
 
