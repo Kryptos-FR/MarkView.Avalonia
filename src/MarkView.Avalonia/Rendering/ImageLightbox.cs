@@ -27,9 +27,10 @@ namespace MarkView.Avalonia.Rendering;
 /// <remarks>
 /// <para>
 /// The picture opens fitted to the lightbox: as large as fits, but never enlarged past its natural size,
-/// unless <see cref="ImageZoom.GetEnlargeToFit"/> holds for it (a diagram, drawn as vectors), which is
-/// enlarged up to <see cref="MaxFitEnlargement"/> times. A <c>markdown-image-lightbox-backing</c> border behind
-/// it is painted with the picture's <see cref="ImageZoom.GetBackground"/>, if any. It can then be zoomed with the mouse wheel, a
+/// unless it is drawn as vectors, which is enlarged up to its <see cref="ImageZoom.GetMaxFitEnlargement"/>
+/// (<see cref="MaxFitEnlargement"/> times for a diagram). A <c>markdown-image-lightbox-backing</c> border behind
+/// it, extending past it by its <see cref="ImageZoom.GetBackingPadding"/> at the current zoom, is painted with
+/// the picture's <see cref="ImageZoom.GetBackground"/>, if any. It can then be zoomed with the mouse wheel, a
 /// pinch, the toolbar, or the + and - keys (0 fits it again), and panned by dragging it or with the arrow
 /// keys. It follows the source and background of the image it was opened from, so a diagram re-rendered for
 /// another theme shows in its new colours.
@@ -49,7 +50,7 @@ internal sealed class ImageLightbox : Panel
     // what makes the whole lightbox clickable.
     private static readonly IBrush DefaultBackdrop = new ImmutableSolidColorBrush(Color.FromArgb(0xCC, 0, 0, 0));
 
-    /// <summary>How far a picture that can be enlarged is enlarged at most to fit the lightbox.</summary>
+    /// <summary>How far a diagram, drawn as vectors, is enlarged at most to fit the lightbox.</summary>
     internal const double MaxFitEnlargement = 2;
 
     /// <summary>How much larger than its natural or fitted size, whichever is larger, a picture can be zoomed.</summary>
@@ -68,7 +69,7 @@ internal sealed class ImageLightbox : Panel
     internal const double KeyPanFraction = 0.1;
 
     private readonly Image _picture;
-    private readonly bool _enlargeToFit;
+    private readonly double _maxFitEnlargement;
 
     private bool _isFitted = true;
     private double _zoom = 1;
@@ -99,7 +100,7 @@ internal sealed class ImageLightbox : Panel
     {
         themes ??= ThemeLookup.ForApplication();
         _picture = picture;
-        _enlargeToFit = ImageZoom.GetEnlargeToFit(picture);
+        _maxFitEnlargement = Math.Max(1, ImageZoom.GetMaxFitEnlargement(picture));
         ReturnFocus = returnFocus;
         Classes.Add("markdown-image-lightbox");
         // Focused when it opens, so it is announced: by the picture's name (an image's alt text), or
@@ -224,7 +225,7 @@ internal sealed class ImageLightbox : Panel
             var natural = NaturalSize;
             if (natural.Width <= 0 || natural.Height <= 0) return 0;
             var fit = Math.Min(_view.Width / natural.Width, _view.Height / natural.Height);
-            return Math.Min(fit, _enlargeToFit ? MaxFitEnlargement : 1);
+            return Math.Min(fit, _maxFitEnlargement);
         }
     }
 
@@ -345,8 +346,8 @@ internal sealed class ImageLightbox : Panel
             var centre = _view.Center + _pan;
             var bounds = new Rect(centre.X - size.Width / 2, centre.Y - size.Height / 2, size.Width, size.Height);
             Image.Arrange(bounds.Inflate(Image.Margin));
-            // Where the picture was arranged, after layout rounding.
-            Backing.Arrange(Image.Bounds);
+            // Where the picture was arranged, after layout rounding, and its padding at this zoom.
+            Backing.Arrange(Image.Bounds.Inflate(ImageZoom.GetBackingPadding(_picture) * _zoom));
         }
         else
         {
@@ -375,6 +376,8 @@ internal sealed class ImageLightbox : Panel
     {
         if (e.Property == ImageZoom.BackgroundProperty)
             Backing.Background = ImageZoom.GetBackground(_picture);
+        if (e.Property == ImageZoom.BackingPaddingProperty)
+            InvalidateArrange();
         if (e.Property != Image.SourceProperty || _picture.Source is not { } source) return;
         Image.Source = source;
         InvalidateArrange();

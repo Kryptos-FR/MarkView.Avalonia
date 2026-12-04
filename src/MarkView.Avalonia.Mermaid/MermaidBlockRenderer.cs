@@ -79,7 +79,7 @@ public sealed class MermaidBlockRenderer(MermaidStyle style = MermaidStyle.Quiet
         // A rendered diagram opens in the viewer's lightbox, where it can be zoomed and panned. It is
         // drawn as vectors, so the lightbox may enlarge it to fit.
         if (renderer.IsImageZoomEnabled)
-            ImageZoom.MakeZoomable(renderer, image, enlargeToFit: true);
+            ImageZoom.MakeZoomable(renderer, image, ImageLightbox.MaxFitEnlargement);
 
         CancellationTokenSource? cts = null;
         var started = false;

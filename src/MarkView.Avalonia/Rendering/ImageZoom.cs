@@ -18,13 +18,24 @@ namespace MarkView.Avalonia.Rendering;
 internal static class ImageZoom
 {
     /// <summary>
-    /// Whether the lightbox may enlarge the image past its natural size to fit it, as it may a picture
-    /// drawn as vectors.
+    /// How many times its natural size the lightbox may enlarge the image to fit it: 1, never past its
+    /// natural size, unless the picture is drawn as vectors.
     /// </summary>
-    internal static readonly AttachedProperty<bool> EnlargeToFitProperty =
-        AvaloniaProperty.RegisterAttached<Image, bool>("EnlargeToFit", typeof(ImageZoom));
+    internal static readonly AttachedProperty<double> MaxFitEnlargementProperty =
+        AvaloniaProperty.RegisterAttached<Image, double>("MaxFitEnlargement", typeof(ImageZoom), 1);
 
-    internal static bool GetEnlargeToFit(Image image) => image.GetValue(EnlargeToFitProperty);
+    internal static double GetMaxFitEnlargement(Image image) => image.GetValue(MaxFitEnlargementProperty);
+
+    /// <summary>
+    /// How far the lightbox's backing extends past the picture on each side, in the picture's natural size
+    /// (so it scales with the zoom), for a picture drawn right up to its edges, such as a formula.
+    /// </summary>
+    internal static readonly AttachedProperty<Thickness> BackingPaddingProperty =
+        AvaloniaProperty.RegisterAttached<Image, Thickness>("BackingPadding", typeof(ImageZoom));
+
+    internal static Thickness GetBackingPadding(Image image) => image.GetValue(BackingPaddingProperty);
+
+    internal static void SetBackingPadding(Image image, Thickness value) => image.SetValue(BackingPaddingProperty, value);
 
     /// <summary>
     /// What the lightbox paints behind the image, for a picture that is transparent where the document
@@ -44,13 +55,13 @@ internal static class ImageZoom
     /// </summary>
     /// <param name="renderer">The renderer whose <see cref="AvaloniaRenderer.ImageZoomRequested"/> the image raises.</param>
     /// <param name="image">The image.</param>
-    /// <param name="enlargeToFit">Whether the lightbox may enlarge the image past its natural size to fit it.</param>
-    internal static void MakeZoomable(AvaloniaRenderer renderer, Image image, bool enlargeToFit = false)
+    /// <param name="maxFitEnlargement">How many times its natural size the lightbox may enlarge the image to fit it.</param>
+    internal static void MakeZoomable(AvaloniaRenderer renderer, Image image, double maxFitEnlargement = 1)
     {
         image.Cursor = ZoomCursor.Instance;
         image.Focusable = true;
         image.Classes.Add("markdown-image-zoomable");
-        image.SetValue(EnlargeToFitProperty, enlargeToFit);
+        image.SetValue(MaxFitEnlargementProperty, maxFitEnlargement);
         // A Tab stop, so not decorative even without alt text.
         AutomationRoles.Set(image, AutomationControlType.Image);
         // A click, like a foldable alert header's (see CollapsibleAlert): the press implicitly captures
