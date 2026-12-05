@@ -224,6 +224,22 @@ public class ViewportTrackingTests
         panel.Children.Remove(scrolled.Element);
         panel.Children.Add(scrolled.Element);
         scrolled.Window.UpdateLayout();
+        // Its viewport changes while it is near: nothing listens any more.
+        scrolled.ScrollTo(900);
+        scrolled.ScrollTo(950);
+
+        Assert.Equal(1, scrolled.Realized);
+    }
+
+    [AvaloniaFact]
+    public void Element_realized_stops_listening_to_its_viewport()
+    {
+        using var scrolled = new Scrolled();
+        scrolled.Window.Show();
+        scrolled.ScrollTo(1000);
+
+        scrolled.ScrollTo(900);
+        scrolled.ScrollTo(700);
 
         Assert.Equal(1, scrolled.Realized);
     }

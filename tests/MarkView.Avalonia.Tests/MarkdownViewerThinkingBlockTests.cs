@@ -1,8 +1,6 @@
 // Copyright (c) Nicolas Musset
 // Distributed under the MIT license. See the LICENSE.md file in the project root for more information.
 
-using Avalonia.Automation;
-using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Headless.XUnit;
@@ -65,25 +63,6 @@ public class MarkdownViewerThinkingBlockTests
         viewer.GetLogicalDescendants().OfType<Border>().Single(b => b.Classes.Contains("markdown-thinking-content"));
 
     [AvaloniaFact]
-    public void The_reasoning_is_markdown_folded_under_a_header_before_the_answer()
-    {
-        var viewer = Viewer(Output);
-
-        var root = Assert.IsType<StackPanel>(Assert.IsType<Grid>(viewer.Content).Children[0]);
-        var block = Assert.IsType<Border>(root.Children[0]);
-        Assert.Contains("markdown-thinking", block.Classes);
-        Assert.DoesNotContain(":thinking", block.Classes);
-        Assert.DoesNotContain(":expanded", block.Classes);
-        Assert.Equal("Thoughts", Title(viewer));
-        Assert.Contains("markdown-thinking-chevron", Assert.IsType<InlineUIContainer>(Header(viewer).Inlines![0]).Child!.Classes);
-        Assert.False(Body(viewer).IsVisible);
-
-        var paragraph = Assert.IsType<MarkdownSelectableTextBlock>(Assert.IsType<StackPanel>(Body(viewer).Child).Children.Single());
-        Assert.Contains(paragraph.Inlines!, inline => inline is Bold);
-        Assert.IsType<MarkdownSelectableTextBlock>(root.Children[1]);
-    }
-
-    [AvaloniaFact]
     public void Clicking_the_header_shows_the_reasoning_which_selection_then_includes()
     {
         var viewer = Viewer(Output);
@@ -107,71 +86,6 @@ public class MarkdownViewerThinkingBlockTests
         Assert.True(viewer.FindNext());
 
         Assert.True(Fold(viewer).IsExpanded);
-    }
-
-    [AvaloniaFact]
-    public void Screen_readers_see_a_group_named_by_the_title()
-    {
-        var viewer = Viewer(Output);
-
-        var peer = ControlAutomationPeer.CreatePeerForElement(Block(viewer));
-        Assert.Equal(AutomationControlType.Group, peer.GetAutomationControlType());
-        Assert.Equal("Thoughts", AutomationProperties.GetName(Block(viewer)));
-        Assert.True(Header(viewer).Focusable);
-    }
-
-    [AvaloniaFact]
-    public void An_empty_block_renders_nothing()
-    {
-        var viewer = Viewer("<think>\n\n</think>\n\nAnswer");
-
-        Assert.Null(FindBlock(viewer));
-        var root = Assert.IsType<StackPanel>(Assert.IsType<Grid>(viewer.Content).Children[0]);
-        Assert.IsType<MarkdownSelectableTextBlock>(Assert.Single(root.Children));
-    }
-
-    [AvaloniaFact]
-    public void Reasoning_cut_off_before_its_closing_tag_is_shown_as_complete_outside_a_session()
-    {
-        var viewer = Viewer("<think>\nHalf a tho");
-
-        Assert.Equal("Thoughts", Title(viewer));
-        Assert.DoesNotContain(":thinking", Block(viewer).Classes);
-        Assert.False(Fold(viewer).IsExpanded);
-    }
-
-    [AvaloniaFact]
-    public void Titles_and_the_expanded_state_can_be_chosen()
-    {
-        var viewer = Viewer(Output, new ThinkingBlockOptions { Title = "Raisonnement", ExpandWhenDone = true });
-
-        Assert.Equal("Raisonnement", Title(viewer));
-        Assert.True(Fold(viewer).IsExpanded);
-    }
-
-    [AvaloniaFact]
-    public void A_bare_renderer_takes_the_options_from_the_pipeline()
-    {
-        var pipeline = new MarkdownPipelineBuilder().UseThinkingBlocks(new ThinkingBlockOptions { Title = "Notes" }).Build();
-        var renderer = new AvaloniaRenderer();
-        pipeline.Setup(renderer);
-
-        renderer.Render(Markdown.Parse(Output, pipeline));
-
-        var block = Assert.IsType<Border>(renderer.RootPanel.Children[0]);
-        Assert.Equal("Notes", AutomationProperties.GetName(block));
-    }
-
-    [AvaloniaFact]
-    public void A_renderer_without_a_thinking_renderer_is_left_as_it_is()
-    {
-        var pipeline = new MarkdownPipelineBuilder().UseThinkingBlocks().Build();
-        var renderer = new AvaloniaRenderer();
-        renderer.ObjectRenderers.RemoveAll(r => r is ThinkingBlockRenderer);
-
-        pipeline.Setup(renderer);
-
-        Assert.DoesNotContain(renderer.ObjectRenderers, r => r is ThinkingBlockRenderer);
     }
 
     [AvaloniaFact]

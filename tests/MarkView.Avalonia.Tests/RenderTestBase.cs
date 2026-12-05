@@ -13,8 +13,11 @@ public abstract class RenderTestBase
     /// <summary>
     /// Renders <paramref name="markdown"/> outside a viewer. With <paramref name="themed"/>, its controls get the
     /// control themes of <c>MarkdownTheme.axaml</c>, for a test that shows them in a window that includes it.
+    /// <paramref name="configure"/>, if given, sets the renderer up (URL transform, image loaders…) before it
+    /// renders.
     /// </summary>
-    protected static StackPanel Render(string markdown, MarkdownPipeline? pipeline = null, bool themed = false)
+    protected static StackPanel Render(string markdown, MarkdownPipeline? pipeline = null, bool themed = false,
+        Action<AvaloniaRenderer>? configure = null)
     {
         pipeline ??= new MarkdownPipelineBuilder().Build();
         var document = Markdown.Parse(markdown, pipeline);
@@ -22,6 +25,7 @@ public abstract class RenderTestBase
         if (themed)
             renderer.Themes = MarkdownThemes();
         pipeline.Setup(renderer);
+        configure?.Invoke(renderer);
         renderer.Render(document);
         return renderer.RootPanel;
     }
