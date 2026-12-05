@@ -87,6 +87,19 @@ public class HtmlDetailsTests : RenderTestBase
     }
 
     [AvaloniaFact]
+    public void A_formatted_summary_leaves_what_follows_the_details_in_the_document()
+    {
+        var root = Render("<details>\n<summary><b>Bold</b> title</summary>\n\nBody\n\n</details>\n\nAfter",
+            new MarkdownPipelineBuilder().UseHtmlDetails().UseHtmlSubset().Build());
+
+        Assert.Equal(2, root.Children.Count);
+        var details = AsDetails(root.Children[0]);
+        Assert.Contains(details.Summary.Inlines!, inline => inline is Bold);
+        Assert.Equal(["Body"], ParagraphTexts(details.Content));
+        Assert.Equal("After", MarkdownSelectableTextBlock.ExtractPlainText(Assert.IsType<MarkdownSelectableTextBlock>(root.Children[1]).Inlines!));
+    }
+
+    [AvaloniaFact]
     public void Missing_summary_shows_Details()
     {
         var details = RenderDetails("<details>Body</details>");

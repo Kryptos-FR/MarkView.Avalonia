@@ -17,6 +17,7 @@ public class QuoteBlockTests : RenderTestBase
         Assert.Contains("markdown-blockquote", border.Classes);
         var panel = Assert.IsType<StackPanel>(border.Child);
         Assert.NotEmpty(panel.Children);
+        Assert.Equal(8, panel.Spacing);
     }
 
     [AvaloniaFact]

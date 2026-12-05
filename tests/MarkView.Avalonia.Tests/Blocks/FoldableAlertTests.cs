@@ -133,6 +133,8 @@ public class FoldableAlertTests : RenderTestBase
         Assert.True(state.IsExpanded);
         Assert.True(alert.Content.IsVisible);
         Assert.Contains(":expanded", alert.Border.Classes);
+        Assert.Contains(":expanded", alert.Header.Classes);
+        Assert.DoesNotContain(":collapsed", alert.Header.Classes);
         Assert.Equal(Expanded, Glyph(chevron));
 
         state.Toggle();
@@ -140,6 +142,8 @@ public class FoldableAlertTests : RenderTestBase
         Assert.False(state.IsExpanded);
         Assert.False(alert.Content.IsVisible);
         Assert.DoesNotContain(":expanded", alert.Border.Classes);
+        Assert.DoesNotContain(":expanded", alert.Header.Classes);
+        Assert.Contains(":collapsed", alert.Header.Classes);
         Assert.Equal(Collapsed, Glyph(chevron));
     }
 
