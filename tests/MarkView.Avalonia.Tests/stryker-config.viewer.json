@@ -13,14 +13,12 @@
       "break": 60
     },
     "mutate": [
-      "**/Automation/FoldButtonAutomationPeer.cs",
       "**/Automation/LinkAutomationPeer.cs",
       "**/Automation/MarkdownTextBlockAutomationPeer.cs",
       "**/Automation/MarkdownViewerAutomationPeer.cs",
       "**/Extensions/BitmapImageLoader.cs",
       "**/Extensions/DataUri.cs",
       "**/Extensions/DefaultResourceResolver.cs",
-      "**/Extensions/FenceRendererExtension.cs",
       "**/Extensions/FenceRendererFactory.cs",
       "**/Extensions/ICodeHighlighter.cs",
       "**/Extensions/IImageLoader.cs",
@@ -41,15 +39,10 @@
       "**/MarkdownViewerDefaults.cs",
       "**/MarkdownViewerExtensions.cs",
       "**/MarkdownViewerFenceRendererExtensions.cs",
-      "**/Rendering/Blocks/FoldHeader.cs",
-      "**/Rendering/Blocks/HeadingFold.cs",
-      "**/Rendering/Blocks/HeadingFoldToggle.cs",
       "**/Rendering/DocumentLines.cs",
       "**/Rendering/ImageExport.cs",
       "**/Rendering/ImageLightbox.cs",
       "**/Rendering/ImageZoom.cs",
-      "**/Rendering/Inlines/BrokenImageGlyph.cs",
-      "**/Rendering/Inlines/ZoomCursor.cs",
       "**/Rendering/LineClamp.cs",
       "**/Rendering/LinkFocusLayer.cs",
       "**/Rendering/LinkFocusTarget.cs",
@@ -57,7 +50,6 @@
       "**/Rendering/SmoothScroll.cs",
       "**/Rendering/VisualBounds.cs",
       "**/SavingImageEventArgs.cs",
-      "**/ThinkingBlockOptions.cs",
       "**/TocEntry.cs"
     ]
   }
