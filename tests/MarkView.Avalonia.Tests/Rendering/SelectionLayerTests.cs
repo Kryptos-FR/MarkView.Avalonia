@@ -190,6 +190,49 @@ public class SelectionLayerTests
         Assert.Equal(3, e2.AbsStart); // "Hi"(2) + "\n"(1) = 3
     }
 
+    // ── Line endings ──────────────────────────────────────────────────────────
+
+    [Theory]
+    [InlineData("a\r\nb", "a\nb")]
+    [InlineData("a\rb\fc", "a\nb\nc")]
+    [InlineData("a\u0085b\u2028c\u2029d", "a\nb\nc\nd")]
+    [InlineData("a\nb", "a\nb")]
+    public void Copied_text_has_only_line_feeds(string text, string copied)
+    {
+        var layer = new DocumentSelectionLayer();
+        layer.Register(new IndexEntry(MakeBlock(text), text, "\n"));
+
+        layer.SelectAll();
+
+        Assert.Equal(copied, layer.GetSelectedText());
+    }
+
+    [Fact]
+    public void Line_endings_in_an_entry_are_replaced_in_the_whole_copy()
+    {
+        var layer = new DocumentSelectionLayer();
+        layer.Register(new IndexEntry(MakeBlock("a\rb"), "a\rb", "\n"));
+        layer.Register(new IndexEntry(MakeBlock("c"), "c", "\n"));
+        layer.Register(new IndexEntry(MakeBlock("d"), "d", "\r\n"));
+        layer.Register(new IndexEntry(MakeBlock("e"), "e", "\n"));
+
+        layer.SelectAll();
+
+        Assert.Equal("a\nb\nc\nd\ne", layer.GetSelectedText());
+    }
+
+    [Fact]
+    public void Line_endings_in_the_copy_text_of_an_embedded_control_are_replaced()
+    {
+        var layer = new DocumentSelectionLayer();
+        // "x\uFFFCy": the object replacement character stands for a control that copies as "1\r\n2".
+        layer.Register(new IndexEntry(MakeBlock("x\uFFFCy"), "x\uFFFCy", "\n", new Dictionary<int, string> { [1] = "1\r\n2" }));
+
+        layer.SelectAll();
+
+        Assert.Equal("x1\n2y", layer.GetSelectedText());
+    }
+
     private static TextBlock MakeBlock(string text) => new() { Text = text };
 
     // ── Pointer events ────────────────────────────────────────────────────────
