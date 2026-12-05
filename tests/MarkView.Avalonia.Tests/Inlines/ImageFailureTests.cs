@@ -206,6 +206,70 @@ public sealed class ImageFailureTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task A_lazy_image_whose_load_was_cancelled_by_removing_it_loads_again_where_it_lands()
+    {
+        var loads = 0;
+        var loader = new Loader(async (_, ct) =>
+        {
+            loads++;
+            await Task.Delay(Timeout.Infinite, ct);
+            return null;
+        });
+        var pipeline = new MarkdownPipelineBuilder().Build();
+        var renderer = new AvaloniaRenderer { IsLazyRenderingEnabled = true };
+        renderer.ImageLoaders.Insert(0, loader);
+        pipeline.Setup(renderer);
+        renderer.Render(Markdown.Parse($"![A diagram]({FakeUrl()})", pipeline));
+        var window = new Window { Width = 600, Height = 400, Content = renderer.RootPanel };
+        try
+        {
+            window.Show();
+            await AsyncTestHelpers.WaitUntilAsync(() => loads == 1);
+
+            window.Content = null;
+            await AsyncTestHelpers.PumpAsync();
+            window.Content = renderer.RootPanel;
+            window.UpdateLayout();
+
+            await AsyncTestHelpers.WaitUntilAsync(() => loads == 2);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task A_file_image_in_a_web_document_shows_the_placeholder_without_being_read()
+    {
+        var reads = new List<string>();
+        var loader = new FileLoader(reads);
+        var pipeline = new MarkdownPipelineBuilder().Build();
+        var renderer = new AvaloniaRenderer { BaseUri = new Uri("https://example.com/doc.md") };
+        renderer.ImageLoaders.Insert(0, loader);
+        pipeline.Setup(renderer);
+        renderer.Render(Markdown.Parse("![A secret](file://server/share/a.png)", pipeline));
+        using var f = new Fixture(new Window { Width = 600, Height = 400, Content = renderer.RootPanel }, renderer);
+        f.Window.Show();
+
+        await f.WaitForPlaceholderAsync();
+
+        Assert.Equal("A secret", MarkdownSelection.GetCopyText(f.Placeholder));
+        Assert.Empty(reads);
+    }
+
+    private sealed class FileLoader(List<string> reads) : IImageLoader
+    {
+        public bool CanLoad(string url) => url.StartsWith("file:", StringComparison.Ordinal);
+
+        public Task<IImage?> LoadAsync(string url, CancellationToken cancellationToken = default)
+        {
+            reads.Add(url);
+            return Task.FromResult<IImage?>(new FakeImage());
+        }
+    }
+
+    [AvaloniaFact]
     public async Task The_placeholder_shows_a_glyph_then_the_alt_text_and_copies_the_alt_text()
     {
         using var f = Show("![A *diagram*](unknown://diagram.png)");
