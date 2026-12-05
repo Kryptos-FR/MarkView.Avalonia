@@ -4,6 +4,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.VisualTree;
 
 using MarkView.Avalonia.Rendering;
 
@@ -65,5 +66,101 @@ public partial class MarkdownViewer
     {
         if (_isDragging && _scrollViewer is { } scrollViewer && scrollViewer.Offset.Y != _dragOffset)
             ExtendDragSelection();
+    }
+
+    private void OnContentPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        _tabStart = null;
+        if (!e.Properties.IsLeftButtonPressed || _selectionLayer is null) return;
+        Focus();
+        _isDragging = false;
+        _pressClickCount = e.ClickCount;
+        _dragStart = e.GetPosition(_selectionLayer);
+        _selectionLayer.OnPointerPressed(_dragStart, e.ClickCount);
+    }
+
+    /// <summary>
+    /// A left mouse press no control took and that hit no text (beside a line, between blocks, in the padding): the next
+    /// selection starts at the nearest text, as in a browser. A press outside the document (the padding) also
+    /// captures the pointer for the document, so that a drag from there reaches its handlers.
+    /// </summary>
+    private void OnPointerPressedBesideText(PointerPressedEventArgs e)
+    {
+        // The open lightbox covers the document: its presses are its own.
+        if (e.Pointer.Type != PointerType.Mouse || !e.Properties.IsLeftButtonPressed || _lightbox is not null
+            || _selectionLayer is not { } layer
+            || layer.GetVisualParent() is not InputElement content)
+            return;
+        var inContent = e.Source is Visual source
+            && (ReferenceEquals(source, content) || content.IsVisualAncestorOf(source));
+        if (inContent && layer.HasAnchor) return;
+
+        var position = e.GetPosition(layer);
+        if (!layer.OnPointerPressedBesideText(position, e.ClickCount)) return;
+        _tabStart = null;
+        Focus();
+        _isDragging = false;
+        _pressClickCount = e.ClickCount;
+        _dragStart = position;
+        if (!inContent)
+            e.Pointer.Capture(content);
+    }
+
+    private void OnContentPointerMoved(object? sender, PointerEventArgs e)
+    {
+        if (_selectionLayer is null) return;
+        var pos = e.GetPosition(_selectionLayer);
+
+        if (e.Properties.IsLeftButtonPressed)
+        {
+            if (!_isDragging)
+            {
+                var delta = pos - _dragStart;
+                var dist = Math.Sqrt(delta.X * delta.X + delta.Y * delta.Y);
+                if (dist > DragThreshold)
+                {
+                    _isDragging = true;
+                    e.Pointer.Capture((IInputElement)sender!);
+                }
+            }
+            if (_isDragging)
+            {
+                DragTo(e);
+                e.Handled = true;
+                return;
+            }
+        }
+
+        // Update cursor on hover (no drag)
+        UpdateHyperlinkCursor(pos);
+    }
+
+    private void OnContentPointerReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (_isDragging)
+        {
+            EndDrag();
+            e.Pointer.Capture(null);
+            return;
+        }
+
+        // Left click without drag — check for hyperlink. A right click opens the context menu instead, and the
+        // second click of a double-click selects a word of the link the first one opened.
+        if (e.InitialPressMouseButton == MouseButton.Left && _pressClickCount <= 1 && _selectionLayer is not null)
+            TryFireHyperlinkClick(e.GetPosition(_selectionLayer));
+    }
+
+    // The window lost the pointer in the middle of a drag (e.g. another window took it): the drag is over.
+    private void OnContentPointerCaptureLost(object? sender, PointerCaptureLostEventArgs e)
+    {
+        if (_isDragging) EndDrag();
+    }
+
+    private void EndDrag()
+    {
+        _isDragging = false;
+        _selectionAutoScroll?.Stop();
+        _selectionAutoScroll = null;
+        _selectionLayer?.EndSelecting();
     }
 }
