@@ -43,8 +43,8 @@ $totals = [ordered]@{
 $projects = @()
 
 foreach ($file in $reportFiles) {
-    # Each report sits in a folder named after its test project (see mutation.yml).
-    $projectName = $file.Directory.Name -replace '\.Tests$', ''
+    # Each report sits in a folder named after its test project, `@shard` added for a shard (see mutation.yml).
+    $projectName = $file.Directory.Name -replace '\.Tests(?=@|$)', ''
 
     $lines = Get-Content -Path $file.FullName
 

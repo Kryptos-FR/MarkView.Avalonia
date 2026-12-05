@@ -109,7 +109,10 @@ jobs:
           SAMPLES: ${{ steps.filter.outputs.samples }}
         run: |
           all_os='["ubuntu-latest","windows-latest","macos-latest"]'
-          all_projects='["MarkView.Avalonia.Tests","MarkView.Avalonia.Math.Tests","MarkView.Avalonia.Mermaid.Tests","MarkView.Avalonia.Svg.Tests","MarkView.Avalonia.SyntaxHighlighting.Tests"]'
+          # The core package's mutants are split by area into four shards (stryker-config.<shard>.json in
+          # its test project), each run against all its tests: the same score as one run, in parallel.
+          core_shards='"MarkView.Avalonia.Tests@rendering","MarkView.Avalonia.Tests@viewer","MarkView.Avalonia.Tests@selection","MarkView.Avalonia.Tests@streaming"'
+          all_projects="[$core_shards,"'"MarkView.Avalonia.Math.Tests","MarkView.Avalonia.Mermaid.Tests","MarkView.Avalonia.Svg.Tests","MarkView.Avalonia.SyntaxHighlighting.Tests"]'
           has_label() { echo "$LABELS" | jq -e --arg l "$1" 'index($l) != null' > /dev/null; }
 
           if [ "$EVENT" != "pull_request" ]; then
@@ -154,7 +157,9 @@ jobs:
                 mutation_projects=$all_projects
               else
                 list=()
-                if [ "$CORE" = "true" ]; then list+=("MarkView.Avalonia.Tests"); fi
+                # Any core change runs all four shards: a changed test can cover mutants in each of them,
+                # and --since leaves a shard with nothing changed only its setup.
+                if [ "$CORE" = "true" ]; then list+=("MarkView.Avalonia.Tests@rendering" "MarkView.Avalonia.Tests@viewer" "MarkView.Avalonia.Tests@selection" "MarkView.Avalonia.Tests@streaming"); fi
                 if [ "$MATH" = "true" ]; then list+=("MarkView.Avalonia.Math.Tests"); fi
                 if [ "$MERMAID" = "true" ]; then list+=("MarkView.Avalonia.Mermaid.Tests"); fi
                 if [ "$SVG" = "true" ]; then list+=("MarkView.Avalonia.Svg.Tests"); fi
