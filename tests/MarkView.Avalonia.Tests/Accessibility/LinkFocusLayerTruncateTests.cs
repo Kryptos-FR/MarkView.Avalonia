@@ -192,4 +192,43 @@ public class LinkFocusLayerTruncateTests
 
         Assert.Equal(["y"], f.Activated);
     }
+
+    // ── Splice ────────────────────────────────────────────────────────────────
+
+    private static LinkFocusLayer Collected(string markdown)
+    {
+        var pipeline = new MarkdownPipelineBuilder().UseGitHubExtensions().Build();
+        var renderer = new AvaloniaRenderer();
+        pipeline.Setup(renderer);
+        renderer.Render(Markdig.Markdown.Parse(markdown, pipeline));
+        return LinkFocusLayer.Create(renderer.RootPanel, _ => { });
+    }
+
+    [AvaloniaFact]
+    public void Splice_replaces_a_middle_range_with_the_collected_stops_and_targets()
+    {
+        using var f = Show();
+        var collected = Collected("[z](w) and [v](u)");
+
+        // The task's check box (stop 1, no target) is replaced by the two links.
+        f.Layer.Splice(1, 1, 1, 0, collected);
+
+        Assert.Equal(4, f.Layer.StopCount);
+        Assert.Equal(["x", "w", "u", "y"], f.Layer.Children.Select(NameOf));
+        Assert.Equal(0, collected.StopCount);
+        Assert.Equal(0, collected.TargetCount);
+    }
+
+    [AvaloniaFact]
+    public void Splice_without_collected_stops_only_removes()
+    {
+        using var f = Show();
+        var discarded = Assert.IsType<LinkFocusTarget>(f.Layer.Children[1]);
+
+        f.Layer.Splice(2, 1, 1, 1, collected: null);
+
+        Assert.Equal(2, f.Layer.StopCount);
+        Assert.Equal(["x"], f.Layer.Children.Select(NameOf));
+        Assert.Null(discarded.TextBlock.LinkTargets);
+    }
 }

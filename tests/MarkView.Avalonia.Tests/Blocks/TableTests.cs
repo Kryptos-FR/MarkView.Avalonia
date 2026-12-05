@@ -256,4 +256,15 @@ public class TableTests : RenderTestBase
 
     private static string CellText(Border cell) =>
         string.Concat(Assert.IsType<MarkdownSelectableTextBlock>(Assert.Single(Assert.IsType<StackPanel>(cell.Child).Children)).Inlines!.OfType<Run>().Select(r => r.Text));
+
+    [AvaloniaFact]
+    public void Every_second_body_row_is_marked_even()
+    {
+        var grid = Assert.IsType<Grid>(Assert.Single(RenderWithTables("| A |\n|---|\n| 1 |\n| 2 |\n| 3 |\n| 4 |").Children));
+
+        var even = grid.Children.OfType<Border>()
+            .Select(cell => cell.Classes.Contains("markdown-table-row-even"))
+            .ToList();
+        Assert.Equal([false, false, true, false, true], even);
+    }
 }

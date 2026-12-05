@@ -383,4 +383,54 @@ public class CodeBlockToolbarTests
             }
         }
     }
+
+    // ── Line numbers ──────────────────────────────────────────────────────────
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Line_numbers_are_a_gutter_column_before_the_code(bool sharedGutter)
+    {
+        var code = new TextBlock { Text = "a\nb" };
+
+        var grid = Assert.IsType<Grid>(CodeBlockToolbar.LayOutLines(new AvaloniaRenderer { ShowCodeBlockLineNumbers = true }, code, 3, 2, sharedGutter));
+
+        Assert.Equal(2, grid.ColumnDefinitions.Count);
+        Assert.Equal(GridLength.Auto, grid.ColumnDefinitions[0].Width);
+        Assert.Equal(GridLength.Star, grid.ColumnDefinitions[1].Width);
+        Assert.Equal(sharedGutter ? "MarkdownCodeLineNumbers" : null, grid.ColumnDefinitions[0].SharedSizeGroup);
+        var numbers = Assert.IsType<TextBlock>(grid.Children[0]);
+        Assert.Contains("markdown-code-line-numbers", numbers.Classes);
+        Assert.Equal("3\n4", numbers.Text);
+        Assert.Same(code, grid.Children[1]);
+        Assert.Equal(1, Grid.GetColumn(code));
+        Assert.Same(code, CodeBlockToolbar.FindCode(new Border { Child = grid }));
+    }
+
+    [AvaloniaFact]
+    public void The_code_of_a_block_is_found_behind_its_line_numbers_and_scrolling()
+    {
+        var code = new TextBlock();
+        var lines = CodeBlockToolbar.LayOutLines(new AvaloniaRenderer { ShowCodeBlockLineNumbers = true }, code, 1, 1, sharedGutter: false);
+        var scroll = new ScrollViewer { Content = lines };
+        scroll.Classes.Add("markdown-code-scroll");
+
+        Assert.Same(code, CodeBlockToolbar.FindCode(new Border { Child = scroll }));
+        Assert.Null(CodeBlockToolbar.FindCode(new Border { Child = new ScrollViewer { Content = code } }));
+        Assert.Null(CodeBlockToolbar.FindCode(new Border { Child = new Grid { Children = { new TextBlock(), new TextBlock() } } }));
+    }
+
+    [AvaloniaFact]
+    public void The_chunks_of_a_growing_block_are_found_behind_its_scrolling()
+    {
+        var first = new TextBlock();
+        var second = new TextBlock();
+        var chunks = new StackPanel { Children = { first, CodeBlockToolbar.LayOutLines(new AvaloniaRenderer { ShowCodeBlockLineNumbers = true }, second, 33, 1, sharedGutter: true) } };
+        chunks.Classes.Add(GrowingCodeBlock.ChunksClass);
+        var scroll = new ScrollViewer { Content = chunks };
+        scroll.Classes.Add("markdown-code-scroll");
+
+        Assert.Equal([first, second], CodeBlockToolbar.FindCodeChunks(new Border { Child = scroll })!);
+        Assert.Null(CodeBlockToolbar.FindCodeChunks(new Border { Child = new ScrollViewer { Content = new StackPanel() } }));
+    }
 }

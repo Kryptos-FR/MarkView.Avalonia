@@ -71,11 +71,22 @@ public class HtmlPictureTests
     [InlineData("dark.png 1x, dark@2x.png 2x", "dark.png")]
     [InlineData("  dark.png  ", "dark.png")]
     [InlineData("dark.png 200w", "dark.png")]
+    [InlineData("dark.png,dark@2x.png 2x", "dark.png")]
     public void A_srcset_gives_its_first_candidate(string srcset, string expected)
     {
         var picture = Sources($"""<picture><source media="(prefers-color-scheme: dark)" srcset="{srcset}"><img src="logo.png"></picture>""");
 
         Assert.Equal(expected, picture!.UrlFor(dark: true));
+    }
+
+    [AvaloniaTheory]
+    [InlineData(",dark.png")]
+    [InlineData(" ")]
+    public void A_srcset_without_a_candidate_gives_no_address(string srcset)
+    {
+        var picture = Sources($"""<picture><source media="(prefers-color-scheme: dark)" srcset="{srcset}"><source srcset="any.png"><img src="logo.png"></picture>""");
+
+        Assert.Equal("any.png", picture!.UrlFor(dark: true));
     }
 
     [AvaloniaFact]

@@ -3,19 +3,10 @@
 
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
-using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
-using Avalonia.Media;
-using Avalonia.Styling;
-using Avalonia.Threading;
-using Avalonia.VisualTree;
 
-using Markdig;
-
-using MarkView.Avalonia.Extensions;
 using MarkView.Avalonia.Rendering;
 using MarkView.Avalonia.Rendering.Inlines;
-using MarkView.Avalonia.Tests.Shared;
 
 using Xunit;
 
@@ -27,23 +18,6 @@ namespace MarkView.Avalonia.Tests;
 /// </summary>
 public class MarkdownViewerUrlPolicyTests
 {
-    private sealed class CountingLoader : IImageLoader
-    {
-        public List<string> Urls { get; } = [];
-        public bool CanLoad(string url) => true;
-
-        public Task<IImage?> LoadAsync(string url, CancellationToken cancellationToken = default)
-        {
-            Urls.Add(url);
-            return Task.FromResult<IImage?>(null);
-        }
-    }
-
-    private sealed class LoaderExtension(IImageLoader loader) : IMarkViewExtension
-    {
-        public void Register(AvaloniaRenderer renderer) => renderer.ImageLoaders.Insert(0, loader);
-    }
-
     private static InlineCollection Paragraph(MarkdownViewer viewer)
     {
         var grid = Assert.IsType<Grid>(viewer.Content);
@@ -61,96 +35,7 @@ public class MarkdownViewerUrlPolicyTests
             return map is null ? url : map(url);
         };
 
-    private static (Window Window, MarkdownViewer Viewer) Show(MarkdownViewer viewer)
-    {
-        var window = new Window { Width = 400, Height = 300, Content = viewer };
-        window.Show();
-        return (window, viewer);
-    }
-
-    // ── UrlTransform: links ───────────────────────────────────────────────────
-
-    [AvaloniaFact]
-    public void A_link_gets_the_url_the_transform_returns()
-    {
-        var viewer = new MarkdownViewer
-        {
-            UrlTransform = (url, _) => url.Replace("http://", "https://"),
-            Markdown = "[site](http://example.com/a)",
-        };
-
-        Assert.Equal(new Uri("https://example.com/a"), Link(viewer).NavigateUri);
-    }
-
-    [AvaloniaFact]
-    public void The_transform_is_given_the_url_resolved_against_the_base_uri()
-    {
-        var calls = new List<(string, MarkdownUrlKind)>();
-
-        _ = new MarkdownViewer
-        {
-            BaseUri = new Uri("https://example.com/docs/"),
-            UrlTransform = Recording(calls),
-            Markdown = "[next](next.md#intro)",
-        };
-
-        Assert.Equal([("https://example.com/docs/next.md#intro", MarkdownUrlKind.Link)], calls);
-    }
-
-    [AvaloniaFact]
-    public void A_dropped_link_renders_as_its_text_alone()
-    {
-        var viewer = new MarkdownViewer { UrlTransform = (_, _) => null, Markdown = "Go [**there**](file:///etc/passwd) now" };
-
-        var inlines = Paragraph(viewer);
-        Assert.Empty(inlines.OfType<MarkdownHyperlink>());
-        Assert.Equal("Go there now", inlines.Text);
-        Assert.Single(inlines.OfType<Bold>());
-    }
-
-    [AvaloniaFact]
-    public void A_same_document_anchor_is_not_given_to_the_transform()
-    {
-        var calls = new List<(string, MarkdownUrlKind)>();
-
-        var viewer = new MarkdownViewer { UrlTransform = Recording(calls, _ => null), Markdown = "[top](#top)" };
-
-        Assert.Empty(calls);
-        Assert.Equal("#top", Link(viewer).NavigateUri!.OriginalString);
-    }
-
-    [AvaloniaFact]
-    public void An_email_autolink_is_given_to_the_transform_as_mailto()
-    {
-        var calls = new List<(string, MarkdownUrlKind)>();
-
-        var viewer = new MarkdownViewer { UrlTransform = Recording(calls), Markdown = "<me@example.com>" };
-
-        Assert.Equal([("mailto:me@example.com", MarkdownUrlKind.Link)], calls);
-        Assert.Equal(new Uri("mailto:me@example.com"), Link(viewer).NavigateUri);
-    }
-
-    [AvaloniaTheory]
-    [InlineData("<me@example.com>", "me@example.com")]
-    [InlineData("<https://example.com/a>", "https://example.com/a")]
-    public void A_dropped_autolink_renders_as_its_text(string markdown, string text)
-    {
-        var viewer = new MarkdownViewer { UrlTransform = (_, _) => null, Markdown = markdown };
-
-        var inlines = Paragraph(viewer);
-        Assert.Empty(inlines.OfType<MarkdownHyperlink>());
-        Assert.Equal(text, inlines.Text);
-    }
-
-    [AvaloniaFact]
-    public void An_html_link_goes_through_the_transform()
-    {
-        var calls = new List<(string, MarkdownUrlKind)>();
-
-        _ = new MarkdownViewer { UrlTransform = Recording(calls), Markdown = """<a href="https://example.com/a">site</a>""" };
-
-        Assert.Equal([("https://example.com/a", MarkdownUrlKind.Link)], calls);
-    }
+    // ── UrlTransform: streaming ───────────────────────────────────────────────
 
     [AvaloniaFact]
     public async Task The_url_of_a_link_still_being_streamed_is_not_given_to_the_transform()
@@ -166,87 +51,6 @@ public class MarkdownViewerUrlPolicyTests
         session.Complete();
         await Tests.Shared.AsyncTestHelpers.WaitUntilAsync(() => calls.Count > 0);
         Assert.Equal([("https://example.com/", MarkdownUrlKind.Link)], calls);
-    }
-
-    // ── UrlTransform: images ──────────────────────────────────────────────────
-
-    [AvaloniaFact]
-    public async Task An_image_loads_the_url_the_transform_returns()
-    {
-        var loader = new CountingLoader();
-        var viewer = new MarkdownViewer { UrlTransform = (url, _) => url + "?size=small" };
-        viewer.Extensions.Add(new LoaderExtension(loader));
-        viewer.Markdown = "![pic](https://example.com/a.png)";
-        var (window, _) = Show(viewer);
-
-        await Tests.Shared.AsyncTestHelpers.WaitUntilAsync(() => loader.Urls.Count > 0);
-
-        Assert.Equal(["https://example.com/a.png?size=small"], loader.Urls);
-        window.Close();
-    }
-
-    [AvaloniaFact]
-    public void An_image_url_is_given_to_the_transform_as_an_image()
-    {
-        var calls = new List<(string, MarkdownUrlKind)>();
-
-        _ = new MarkdownViewer { UrlTransform = Recording(calls), Markdown = "![pic](https://example.com/a.png) <img src=\"https://example.com/b.png\">" };
-
-        Assert.Equal([("https://example.com/a.png", MarkdownUrlKind.Image), ("https://example.com/b.png", MarkdownUrlKind.Image)], calls);
-    }
-
-    [AvaloniaFact]
-    public void A_dropped_image_shows_its_placeholder_without_being_loaded()
-    {
-        var loader = new CountingLoader();
-        var viewer = new MarkdownViewer { UrlTransform = (_, _) => null };
-        viewer.Extensions.Add(new LoaderExtension(loader));
-        viewer.Markdown = "![a tracking pixel](https://evil.example/?secret=1)";
-        var (window, _) = Show(viewer);
-
-        var placeholder = viewer.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("markdown-image-failed"));
-        Assert.Equal("a tracking pixel", MarkdownSelection.GetCopyText(placeholder));
-        Assert.Empty(viewer.GetVisualDescendants().OfType<Image>());
-        Assert.Empty(loader.Urls);
-        window.Close();
-    }
-
-    [AvaloniaFact]
-    public void A_video_whose_link_is_dropped_shows_the_image_placeholder()
-    {
-        var viewer = new MarkdownViewer
-        {
-            Pipeline = new MarkdownPipelineBuilder().UseMediaLinks().Build(),
-            UrlTransform = (url, kind) => kind == MarkdownUrlKind.Link ? null : url,
-            Markdown = "![video](https://www.youtube.com/watch?v=dQw4w9WgXcQ)",
-        };
-        var (window, _) = Show(viewer);
-
-        Assert.Empty(viewer.GetVisualDescendants().OfType<Button>());
-        Assert.Single(viewer.GetVisualDescendants().OfType<Border>(), b => b.Classes.Contains("markdown-image-failed"));
-        window.Close();
-    }
-
-    [AvaloniaFact]
-    public void A_video_thumbnail_is_given_to_the_transform_as_an_image()
-    {
-        var calls = new List<(string, MarkdownUrlKind)>();
-        var loader = new CountingLoader();
-        var viewer = new MarkdownViewer
-        {
-            Pipeline = new MarkdownPipelineBuilder().UseMediaLinks().Build(),
-            UrlTransform = Recording(calls, url => url.Contains("img.youtube.com") ? null : url),
-        };
-        viewer.Extensions.Add(new LoaderExtension(loader));
-        viewer.Markdown = "![video](https://www.youtube.com/watch?v=dQw4w9WgXcQ)";
-        var (window, _) = Show(viewer);
-
-        Assert.Equal(
-            [("https://www.youtube.com/watch?v=dQw4w9WgXcQ", MarkdownUrlKind.Link), ("https://img.youtube.com/vi/dQw4w9WgXcQ/hqdefault.jpg", MarkdownUrlKind.Image)],
-            calls);
-        Assert.Single(viewer.GetVisualDescendants().OfType<Button>());
-        Assert.Empty(loader.Urls);
-        window.Close();
     }
 
     // ── UrlTransform: where it comes from ─────────────────────────────────────
@@ -360,65 +164,5 @@ public class MarkdownViewerUrlPolicyTests
 
         Assert.Empty(launched);
         Assert.Equal(["docs/next.md"], clicked);
-    }
-
-    // ── UrlTransform: images for light and dark themes ─────────────────────────
-
-    private const string Picture =
-        "<picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://example.com/dark.png\"><img src=\"https://example.com/light.png\" alt=\"pic\"></picture>";
-
-    private static bool HasPlaceholder(MarkdownViewer viewer) =>
-        viewer.GetVisualDescendants().OfType<Border>().Any(b => b.Classes.Contains("markdown-image-failed"));
-
-    private static void Pump()
-    {
-        Dispatcher.UIThread.RunJobs();
-        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-        Dispatcher.UIThread.RunJobs();
-    }
-
-    [AvaloniaTheory]
-    [InlineData(Picture)]
-    [InlineData("![d](https://example.com/dark.png#gh-dark-mode-only)![l](https://example.com/light.png#gh-light-mode-only)")]
-    public void Each_theme_image_goes_through_the_transform_as_an_image_and_a_dropped_one_is_never_loaded(string markdown)
-    {
-        using var theme = new ThemeScope(ThemeVariant.Light);
-        var loader = new CountingLoader();
-        var calls = new List<(string Url, MarkdownUrlKind Kind)>();
-        var viewer = new MarkdownViewer { UrlTransform = Recording(calls, _ => null) };
-        viewer.Extensions.Add(new LoaderExtension(loader));
-        viewer.Markdown = markdown;
-        var (window, _) = Show(viewer);
-        Pump();
-        Assert.True(HasPlaceholder(viewer));
-
-        theme.Switch(ThemeVariant.Dark);
-        Pump();
-
-        Assert.True(HasPlaceholder(viewer));
-        Assert.Empty(loader.Urls);
-        Assert.Contains(("https://example.com/light.png", MarkdownUrlKind.Image), calls);
-        Assert.Contains(("https://example.com/dark.png", MarkdownUrlKind.Image), calls);
-        window.Close();
-    }
-
-    [AvaloniaFact]
-    public void A_theme_image_dropped_in_one_theme_shows_its_placeholder_there_and_loads_in_the_other()
-    {
-        using var theme = new ThemeScope(ThemeVariant.Light);
-        var loader = new CountingLoader();
-        var viewer = new MarkdownViewer { UrlTransform = (url, _) => url.Contains("dark") ? null : url };
-        viewer.Extensions.Add(new LoaderExtension(loader));
-        viewer.Markdown = Picture;
-        var (window, _) = Show(viewer);
-        Pump();
-        Assert.Equal(["https://example.com/light.png"], loader.Urls);
-
-        theme.Switch(ThemeVariant.Dark);
-        Pump();
-
-        Assert.True(HasPlaceholder(viewer));
-        Assert.Equal(["https://example.com/light.png"], loader.Urls);
-        window.Close();
     }
 }

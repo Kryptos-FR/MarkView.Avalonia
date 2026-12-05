@@ -143,6 +143,24 @@ public class AvaloniaRendererStreamingTests
     }
 
     [AvaloniaFact]
+    public void WriteTopLevel_into_a_panel_leaves_the_root_panel_alone_and_writes_there_again_after()
+    {
+        var renderer = new AvaloniaRenderer();
+        var document = Parse("one\n\ntwo\n\nthree");
+        var panel = new StackPanel();
+
+        renderer.BeginDocument();
+        renderer.WriteTopLevel(document[0], panel);
+        renderer.WriteTopLevel(document[1], panel);
+        Assert.Empty(renderer.RootPanel.Children);
+        Assert.Equal(2, panel.Children.Count);
+
+        renderer.WriteTopLevel(document[2]);
+        Assert.Single(renderer.RootPanel.Children);
+        Assert.Equal(2, panel.Children.Count);
+    }
+
+    [AvaloniaFact]
     public void Render_returns_the_root_panel_with_the_document_blocks()
     {
         var renderer = new AvaloniaRenderer();
