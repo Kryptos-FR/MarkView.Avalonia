@@ -1,0 +1,34 @@
+{
+  "stryker-config": {
+    "project": "MarkView.Avalonia.csproj",
+    "test-runner": "mtp",
+    "reporters": [
+      "html",
+      "progress",
+      "markdown"
+    ],
+    "thresholds": {
+      "high": 80,
+      "low": 60,
+      "break": 60
+    },
+    "mutate": [
+      "**/CopyingToClipboardEventArgs.cs",
+      "**/HtmlClipboardFormat.cs",
+      "**/MarkdownCopyOrigin.cs",
+      "**/MarkdownFindOptions.cs",
+      "**/MarkdownSelectionChangedEventArgs.cs",
+      "**/MarkdownViewer.ContextMenu.cs",
+      "**/MarkdownViewer.DragSelection.cs",
+      "**/MarkdownViewer.Selection.cs",
+      "**/Rendering/DocumentSelectionLayer.cs",
+      "**/Rendering/FindMatch.cs",
+      "**/Rendering/MarkdownSelectableTextBlock.cs",
+      "**/Rendering/MarkdownSelection.cs",
+      "**/Rendering/SelectionAutoScroll.cs",
+      "**/Rendering/SelectionMarkdownWriter.cs",
+      "**/Rendering/TableCopy.cs"
+    ],
+    "test-case-filter": "ClassName=MarkView.Avalonia.Tests.MarkdownViewerContextMenuTests|ClassName=MarkView.Avalonia.Tests.MarkdownViewerCopyAsMarkdownTests|ClassName=MarkView.Avalonia.Tests.MarkdownViewerFindTests|ClassName=MarkView.Avalonia.Tests.MarkdownViewerMultiClickSelectionTests|ClassName=MarkView.Avalonia.Tests.MarkdownViewerSelectBesideTextTests|ClassName=MarkView.Avalonia.Tests.MarkdownViewerSelectionAutoScrollTests|ClassName=MarkView.Avalonia.Tests.MarkdownViewerSelectionEventsTests|ClassName=MarkView.Avalonia.Tests.MarkdownViewerSelectionRegistrationTests|ClassName=MarkView.Avalonia.Tests.MarkdownViewerTableCopyTests|ClassName=MarkView.Avalonia.Tests.Rendering.DocumentSelectionLayerSpliceTests|ClassName=MarkView.Avalonia.Tests.Rendering.DocumentSelectionLayerTruncateTests|ClassName=MarkView.Avalonia.Tests.Rendering.DocumentSelectionLayerViewportTests|ClassName=MarkView.Avalonia.Tests.Rendering.FindHighlightRenderingTests|ClassName=MarkView.Avalonia.Tests.Rendering.MarkdownSelectableTextBlockTests|ClassName=MarkView.Avalonia.Tests.Rendering.SelectionLayerRenderingTests|ClassName=MarkView.Avalonia.Tests.Rendering.SelectionLayerTests|ClassName=MarkView.Avalonia.Tests.Rendering.SelectionRegistrationTests"
+  }
+}

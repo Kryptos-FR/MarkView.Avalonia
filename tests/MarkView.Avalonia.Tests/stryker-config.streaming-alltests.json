@@ -1,0 +1,27 @@
+{
+  "stryker-config": {
+    "project": "MarkView.Avalonia.csproj",
+    "test-runner": "mtp",
+    "reporters": [
+      "html",
+      "progress",
+      "markdown"
+    ],
+    "thresholds": {
+      "high": 80,
+      "low": 60,
+      "break": 60
+    },
+    "mutate": [
+      "**/MarkdownStreamingSession.cs",
+      "**/MarkdownViewer.Incremental.cs",
+      "**/MarkdownViewer.Streaming.cs",
+      "**/MarkdownViewer.Virtualization.cs",
+      "**/Rendering/Blocks/GrowingCodeBlock.cs",
+      "**/Rendering/IGrowingBlockRenderer.cs",
+      "**/Rendering/LiveDocument.cs",
+      "**/Rendering/MarkdownHealer.cs",
+      "**/Rendering/VirtualizingBlockPanel.cs"
+    ]
+  }
+}

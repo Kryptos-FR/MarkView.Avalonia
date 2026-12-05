@@ -16,7 +16,7 @@ on:
       projects:
         type: string
         default: '["MarkView.Avalonia.Tests","MarkView.Avalonia.Math.Tests","MarkView.Avalonia.Mermaid.Tests","MarkView.Avalonia.Svg.Tests","MarkView.Avalonia.SyntaxHighlighting.Tests"]'
-        description: JSON array of the test projects to run Stryker in
+        description: JSON array of the test projects to run Stryker in; `Project@shard` runs it with stryker-config.<shard>.json
       since:
         type: string
         default: ''
@@ -56,13 +56,19 @@ jobs:
       # commits would count as changes too: a pull request's merge ref is only rebuilt on a push,
       # and a run from a label reuses it after the base has moved on. Diffing against the fork
       # point leaves only the pull request's changes.
+      # `Project@shard` runs Stryker on that test project with stryker-config.<shard>.json, which
+      # limits the mutated files and the tests that run.
       - name: Run Stryker
-        working-directory: tests/${{ matrix.test-project }}
         env:
+          ENTRY: ${{ matrix.test-project }}
           SINCE: ${{ inputs.since }}
         run: |
+          project=${ENTRY%%@*}
+          shard=''
+          if [ "$project" != "$ENTRY" ]; then shard=${ENTRY#*@}; fi
           if [ -n "$SINCE" ]; then SINCE=$(git merge-base "$SINCE" HEAD); fi
-          dotnet stryker ${SINCE:+--since:$SINCE}
+          cd "tests/$project"
+          dotnet stryker ${shard:+--config-file "stryker-config.$shard.json"} ${SINCE:+--since:$SINCE}
 
       # The reports go into a folder named after the test project, which Merge-MutationReports.ps1
       # reads the project name from: when only one artifact matches its pattern, download-artifact
@@ -70,9 +76,11 @@ jobs:
       - name: Collect mutation report
         if: ${{ !cancelled() }}
         shell: bash
+        env:
+          ENTRY: ${{ matrix.test-project }}
         run: |
-          mkdir -p "mutation-report/${{ matrix.test-project }}"
-          cp -r tests/${{ matrix.test-project }}/StrykerOutput/*/reports/. "mutation-report/${{ matrix.test-project }}/"
+          mkdir -p "mutation-report/$ENTRY"
+          cp -r tests/"${ENTRY%%@*}"/StrykerOutput/*/reports/. "mutation-report/$ENTRY/"
 
       - name: Upload mutation report
         uses: actions/upload-artifact@v7

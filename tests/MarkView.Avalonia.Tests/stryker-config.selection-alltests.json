@@ -1,0 +1,33 @@
+{
+  "stryker-config": {
+    "project": "MarkView.Avalonia.csproj",
+    "test-runner": "mtp",
+    "reporters": [
+      "html",
+      "progress",
+      "markdown"
+    ],
+    "thresholds": {
+      "high": 80,
+      "low": 60,
+      "break": 60
+    },
+    "mutate": [
+      "**/CopyingToClipboardEventArgs.cs",
+      "**/HtmlClipboardFormat.cs",
+      "**/MarkdownCopyOrigin.cs",
+      "**/MarkdownFindOptions.cs",
+      "**/MarkdownSelectionChangedEventArgs.cs",
+      "**/MarkdownViewer.ContextMenu.cs",
+      "**/MarkdownViewer.DragSelection.cs",
+      "**/MarkdownViewer.Selection.cs",
+      "**/Rendering/DocumentSelectionLayer.cs",
+      "**/Rendering/FindMatch.cs",
+      "**/Rendering/MarkdownSelectableTextBlock.cs",
+      "**/Rendering/MarkdownSelection.cs",
+      "**/Rendering/SelectionAutoScroll.cs",
+      "**/Rendering/SelectionMarkdownWriter.cs",
+      "**/Rendering/TableCopy.cs"
+    ]
+  }
+}
