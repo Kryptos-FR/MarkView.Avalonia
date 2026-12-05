@@ -70,6 +70,12 @@ jobs:
           cd "tests/$project"
           dotnet stryker ${shard:+--config-file "stryker-config.$shard.json"} ${SINCE:+--since:$SINCE}
 
+      - name: Print mutants (trial)
+        if: ${{ !cancelled() }}
+        env:
+          ENTRY: ${{ matrix.test-project }}
+        run: cd "tests/${ENTRY%%@*}" && python3 "$GITHUB_WORKSPACE/.github/scripts/print_mutants.py" || true
+
       # The reports go into a folder named after the test project, which Merge-MutationReports.ps1
       # reads the project name from: when only one artifact matches its pattern, download-artifact
       # extracts it without the artifact-name folder.
