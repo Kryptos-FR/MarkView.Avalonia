@@ -51,6 +51,10 @@ public sealed class MathInlineRenderer : AvaloniaObjectRenderer<MathInline>
             {
                 if (rendered) TryApplyTheme();
             });
+            MathFormulaRenderer.RerenderOnTextScaleChange(image, () =>
+            {
+                if (rendered) TryApplyTheme();
+            });
             // Past the safety limits, CSharpMath draws bad LaTeX as its own error text instead of throwing.
             ViewportTracking.RunWhenNearViewport(image, () =>
             {
@@ -72,6 +76,7 @@ public sealed class MathInlineRenderer : AvaloniaObjectRenderer<MathInline>
         }
 
         ThemeTracking.ReapplyOnThemeChange(image, () => TryApplyTheme());
+        MathFormulaRenderer.RerenderOnTextScaleChange(image, () => TryApplyTheme());
 
         renderer.WriteInline(image);
 
@@ -79,7 +84,7 @@ public sealed class MathInlineRenderer : AvaloniaObjectRenderer<MathInline>
         {
             try
             {
-                image.Source = MathFormulaRenderer.Render(source, MathFormulaRenderer.GetThemeTextColor());
+                image.Source = MathFormulaRenderer.Render(source, MathFormulaRenderer.GetThemeTextColor(), MathFormulaRenderer.FontSizeIn(image));
                 return true;
             }
             catch (Exception)

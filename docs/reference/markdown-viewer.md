@@ -43,6 +43,9 @@ Styled properties can be set in a style for every viewer of an application. The 
 | `DetectTextDirection` | `bool` | `true` | Each block takes the direction of its text, so Hebrew and Arabic read right to left. Re-renders. See [Right-to-left text](../guides/right-to-left.md). |
 | `HighContrastMode` | `HighContrastMode` | `System` | When to use the high-contrast palette: following the OS (`System`), `Enabled` or `Disabled`. See [High contrast](../guides/accessibility.md#high-contrast). |
 | `IsHighContrast` | `bool` | `false` | Read-only. Whether the high-contrast palette is in use; mirrors the `:high-contrast` pseudo-class. |
+| `TextScale` | `double` | `1` | Factor applied to every font size of the document, on top of the system text size: `1.5` shows the text 50% larger. See [Text size](../guides/accessibility.md#text-size). |
+| `FollowSystemTextScale` | `bool` | `true` | Whether the font sizes follow the text size chosen in the operating system's settings (`SystemTextScale.Factor`). See [Text size](../guides/accessibility.md#text-size). |
+| `EffectiveTextScale` | `double` | `1` | Read-only. The factor in use: `TextScale`, times the system text scale while `FollowSystemTextScale` is `true`. |
 | `IsHtmlCopyEnabled` | `bool` | `true` | Copying also writes the selection as HTML, on the desktop. See [HTML on the clipboard](../guides/text-selection.md#html-on-the-clipboard). |
 | `HasSelection` | `bool` | `false` | Read-only. Whether text is selected. |
 | `SelectedText` | `string` | | Read-only, not bindable. The selected text, lines separated by `\n`. |
