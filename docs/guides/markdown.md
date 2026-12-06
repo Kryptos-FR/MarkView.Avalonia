@@ -83,6 +83,14 @@ How the extensions render:
 - **List extras**: items numbered with letters or roman numerals. The `.` or `)` after the number is kept for every ordered list.
 - **Generic attributes**: each `{.name}` adds `name` to the style classes of the control rendered for that element (heading, paragraph, link, emphasis, container…), for your own styles such as `:is(TextBlock).markdown-paragraph.note`. Ids and other attributes are ignored. Markdig only reads attributes for the extensions set up before it, so call `UseGenericAttributes()` last.
 
+## Deeply nested text
+
+Markdig refuses text nested more than 128 levels deep (quotes in quotes, lists in lists, emphasis in emphasis): `>` written 128 times is enough. The viewer then shows the whole text, as it is, in a code block, rather than throwing from `Markdown`, `Source` or a [streaming](streaming.md) update, and logs a warning. The limit protects the application from a stack overflow, which would end it; a pipeline can raise it:
+
+```csharp
+viewer.Pipeline = new MarkdownPipelineBuilder { MaximumNestingDepth = 256 }.UseGitHubExtensions().Build();
+```
+
 ## Subscript and the previous default
 
 `~text~` is either strikethrough (GitHub) or subscript (Markdig's emphasis extras). With `UseGitHubExtensions()` it is always strikethrough, even with `UseEmphasisExtras()` added after it; `UseEmphasisExtras()` still adds superscript `^text^`, underline `++text++` and highlight `==text==`.

@@ -818,6 +818,21 @@ public class MarkdownViewerCopyAsMarkdownTests
     }
 
     [AvaloniaFact]
+    public async Task Html_of_text_nested_deeper_than_the_parser_limit_is_the_text_as_code()
+    {
+        // The document shows as its text; its HTML is parsed again, from the same text.
+        var deep = new string('>', 200) + " x";
+        using var f = Show(deep);
+        string? eventHtml = null;
+        f.Viewer.CopyingToClipboard += (_, e) => eventHtml = e.Html;
+        f.Viewer.SelectAll();
+
+        await f.Viewer.CopyToClipboardAsync();
+
+        Assert.Equal("<pre><code>" + new string('>', 200).Replace(">", "&gt;") + " x\n</code></pre>\n", eventHtml);
+    }
+
+    [AvaloniaFact]
     public async Task Html_of_a_partial_selection_has_only_the_selected_part()
     {
         using var f = Show("Hello **world** and more");

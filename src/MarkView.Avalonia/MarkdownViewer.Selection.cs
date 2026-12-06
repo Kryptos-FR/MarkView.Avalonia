@@ -10,6 +10,7 @@ using Avalonia.Interactivity;
 using Markdig.Renderers;
 using Markdig.Syntax;
 
+using MarkView.Avalonia.Parsing;
 using MarkView.Avalonia.Rendering;
 
 namespace MarkView.Avalonia;
@@ -224,7 +225,7 @@ public partial class MarkdownViewer
         // Pasted elsewhere, a relative address would no longer find its target.
         if ((BaseUri ?? InferBaseUri(Source)) is { } baseUri)
             renderer.LinkRewriter = url => ResolveAgainst(baseUri, url);
-        renderer.Render(Markdig.Markdown.Parse(markdown, pipeline));
+        renderer.Render(DocumentParser.Parse(markdown, pipeline));
         // Stryker disable once Statement : a StringWriter has nothing to flush
         writer.Flush();
         return writer.ToString();

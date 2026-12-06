@@ -7,6 +7,8 @@ using Markdig;
 using Markdig.Extensions.Mathematics;
 using Markdig.Syntax;
 
+using MarkView.Avalonia.Parsing;
+
 namespace MarkView.Avalonia.Rendering;
 
 /// <summary>
@@ -260,7 +262,7 @@ internal static class MarkdownHealer
             // With nothing to close, the usual path parses once too.
             if (!ReferenceEquals(guessed, text))
             {
-                var guessedDocument = Markdown.Parse(guessed, pipeline);
+                var guessedDocument = DocumentParser.Parse(guessed, pipeline);
                 // A closer never moves the start of the tail, so a tail that still starts at the hint is the one the
                 // text parsed as it is has, and the text was healed from the right place.
                 if (TailBlock(guessedDocument, guessed) is { } guessedTail && Heals(guessedTail) && guessedTail.Span.Start == last.Start)
@@ -268,14 +270,14 @@ internal static class MarkdownHealer
             }
         }
 
-        var document = Markdown.Parse(text, pipeline);
+        var document = DocumentParser.Parse(text, pipeline);
         // The tail is taken before the second parse: a closer never moves the tail's start.
         var tail = final ? null : TailBlock(document, text);
         if (Heals(tail) && options is { } tailOptions)
         {
             var healed = Heal(text, tail.Span.Start, tailOptions);
             if (!ReferenceEquals(healed, text))
-                return (Markdown.Parse(healed, pipeline), healed, tail);
+                return (DocumentParser.Parse(healed, pipeline), healed, tail);
         }
         return (document, text, tail);
     }
