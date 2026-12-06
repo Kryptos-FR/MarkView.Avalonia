@@ -4,6 +4,7 @@
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Headless.XUnit;
+using Avalonia.Media;
 using Avalonia.Styling;
 
 using Markdig;
@@ -135,6 +136,23 @@ public class MathLazyRenderingTests
         shown.ScrollToEnd();
 
         Assert.NotNull(image.Source);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_text_scale_change_does_not_draw_a_formula_before_it_came_near(bool block)
+    {
+        var root = Render(block ? "$$\nx^2\n$$" : "Einstein said $E=mc^2$ once.");
+        var image = block ? BlockImage(root) : InlineImage(root);
+        using var shown = new FarBelow(root);
+
+        root.SetValue(TextScaling.ScaleProperty, 2.0);
+        Assert.Null(image.Source);
+
+        shown.ScrollToEnd();
+        var unscaledHeight = MathFormulaRenderer.Render(block ? "x^2" : "E=mc^2", Colors.Black).Size.Height;
+        Assert.Equal(2 * unscaledHeight, Assert.IsAssignableFrom<IImage>(image.Source).Size.Height, 2.0);
     }
 
     [AvaloniaFact]

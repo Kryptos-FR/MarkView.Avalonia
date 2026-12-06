@@ -65,12 +65,11 @@ public sealed class MathBlockRenderer : AvaloniaObjectRenderer<MathBlock>
         MarkdownSelection.SetCopyText(border, obj is BracketMathBlock ? $"\\[\n{source}\n\\]" : $"$$\n{source}\n$$");
 
         // With lazy rendering, the formula is only drawn once it comes within a screen of the viewport;
-        // a theme switch before then changes nothing, the formula picking up the theme of that moment.
+        // a theme switch or a text scale change before then changes nothing, the formula picking up the
+        // theme and the scale of that moment.
         var rendered = false;
-        ThemeTracking.ReapplyOnThemeChange(border, () =>
-        {
-            if (rendered) ApplyTheme();
-        });
+        ThemeTracking.ReapplyOnThemeChange(border, Rerender);
+        MathFormulaRenderer.RerenderOnTextScaleChange(border, Rerender);
 
         if (renderer.IsLazyRenderingEnabled)
             ViewportTracking.RunWhenNearViewport(border, Render);
@@ -84,11 +83,16 @@ public sealed class MathBlockRenderer : AvaloniaObjectRenderer<MathBlock>
             ApplyTheme();
         }
 
+        void Rerender()
+        {
+            if (rendered) ApplyTheme();
+        }
+
         void ApplyTheme()
         {
             try
             {
-                var picture = MathFormulaRenderer.Render(source, MathFormulaRenderer.GetThemeTextColor());
+                var picture = MathFormulaRenderer.Render(source, MathFormulaRenderer.GetThemeTextColor(), MathFormulaRenderer.FontSizeIn(border));
                 // The formula is transparent, so the lightbox paints it on the page's colour, set before
                 // the source the lightbox follows.
                 ImageZoom.SetBackground(image, MathFormulaRenderer.GetThemeBackground());
