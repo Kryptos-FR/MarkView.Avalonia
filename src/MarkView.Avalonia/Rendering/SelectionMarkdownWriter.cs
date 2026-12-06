@@ -100,9 +100,11 @@ internal sealed partial class SelectionMarkdownWriter
                 parts.Add(source!(runFirst, runLast!));
                 runFirst = runLast = null;
             }
+            // A group without a block is a single entry.
+            // Stryker disable once Conditional : the controls with a block's entries are the block's own; its block is only quicker to compare
             parts.Add(WriteBlocks(root.Children.Where(c => group.Block is not null
                 ? AvaloniaRenderer.GetTopLevelBlock(c) == group.Block
-                : ContainsAny(c, group.Entries))));
+                : Contains(c, group.Entries[0]))));
         }
         if (runFirst is not null)
             parts.Add(source!(runFirst, runLast!));
@@ -132,8 +134,8 @@ internal sealed partial class SelectionMarkdownWriter
     private bool IsWhole(Group group) =>
         group.Block is not null && _start <= group.Entries[0].AbsStart && _end >= group.Entries[^1].AbsEnd;
 
-    private static bool ContainsAny(Control control, List<IndexEntry> entries) =>
-        entries.Any(e => e.Element == control || e.Element.GetLogicalAncestors().Contains(control));
+    private static bool Contains(Control control, IndexEntry entry) =>
+        entry.Element == control || entry.Element.GetLogicalAncestors().Contains(control);
 
     // ── Entries ───────────────────────────────────────────────────────────────
 
@@ -153,6 +155,7 @@ internal sealed partial class SelectionMarkdownWriter
     {
         var (start, end) = LocalRange(entry);
         if (entry.TextBlock is null)
+            // Stryker disable once String : the entry of a block control always has its copy text
             return entry.EmbeddedText?[0] ?? string.Empty;
         if (IsCode(entry.TextBlock))
             return RawText(entry, start, end);
@@ -161,17 +164,11 @@ internal sealed partial class SelectionMarkdownWriter
         return EscapeLineStarts(WriteEntryInlines(entry, start, end));
     }
 
-    /// <summary>The entry's text between the offsets, with each embedded control's copy text and no escaping.</summary>
-    private static string RawText(IndexEntry entry, int start, int end)
-    {
-        var sb = new StringBuilder();
-        for (var i = start; i < end; i++)
-        {
-            if (entry.EmbeddedText is { } embedded && embedded.TryGetValue(i, out var text)) sb.Append(text);
-            else sb.Append(entry.PlainText[i]);
-        }
-        return sb.ToString();
-    }
+    /// <summary>
+    /// The text of a code entry between the offsets, without escaping. Code is registered without copy texts
+    /// (see <see cref="MarkdownViewer.CodeChunkEntry"/>), so its text is all there is.
+    /// </summary>
+    private static string RawText(IndexEntry entry, int start, int end) => entry.PlainText[start..end];
 
     private static bool IsCode(TextBlock textBlock) =>
         textBlock.FindLogicalAncestorOfType<Border>() is { } border && border.Classes.Contains("markdown-code-block");
@@ -308,6 +305,7 @@ internal sealed partial class SelectionMarkdownWriter
     /// </summary>
     private static string? FindImageUrl(Control control)
     {
+        // Stryker disable once Linq : only one control of an image carries its address, the picture or the placeholder that replaced it
         foreach (var candidate in control.GetLogicalDescendants().OfType<Control>().Prepend(control))
         {
             if ((candidate.Classes.Contains("markdown-image") || candidate.Classes.Contains("markdown-image-failed"))
@@ -383,6 +381,7 @@ internal sealed partial class SelectionMarkdownWriter
             case MarkdownSelectableTextBlock textBlock:
                 return IsSelected(textBlock, out var entry) ? HeadingPrefix(textBlock) + WriteTextBlock(entry) : string.Empty;
             case Border border when border.Classes.Contains("markdown-code-block"):
+                // Stryker disable once NullCoalescing : a code block has its code, or the chunks of code of one a stream is growing
                 return CodeFence(border, (CodeBlockToolbar.FindCode(border) is { } code ? [code] : CodeBlockToolbar.FindCodeChunks(border) ?? [])
                     .Select(text => IsSelected(text, out var codeEntry) ? codeEntry : null).OfType<IndexEntry>().ToList());
             case Panel list when list.Classes.Contains("markdown-list"):
@@ -392,6 +391,7 @@ internal sealed partial class SelectionMarkdownWriter
             case Border { Child: Panel panel } border when border.Classes.Contains("markdown-alert"):
                 var alert = WriteBlocks(panel.Children.Where(c => c.Classes.Contains("markdown-alert-content"))
                     .OfType<Panel>().SelectMany(p => p.Children));
+                // Stryker disable once Conditional : an alert is a top-level block, only written when something in it is selected
                 return alert.Length == 0 ? alert : Quote($"[!{AlertKind(border)}]\n{alert}");
             case Border { Child: Panel panel } border when border.Classes.Contains("markdown-blockquote"):
                 var quote = WriteBlocks(panel.Children);
@@ -437,6 +437,7 @@ internal sealed partial class SelectionMarkdownWriter
         return $"{fence}{language}\n{code}\n{fence}";
     }
 
+    // Stryker disable once String : a note falls back to NOTE anyway
     private static string AlertKind(Border border) =>
         border.Classes.Select(c => c.StartsWith("markdown-alert-", StringComparison.Ordinal) ? c["markdown-alert-".Length..] : null)
             .FirstOrDefault(kind => kind is "note" or "tip" or "important" or "warning" or "caution")?.ToUpperInvariant() ?? "NOTE";
@@ -453,8 +454,10 @@ internal sealed partial class SelectionMarkdownWriter
         var items = new List<string>();
         foreach (var item in list.Children.OfType<Grid>())
         {
+            // Stryker disable Linq,Statement : ListRenderer gives every item its content panel
             var content = item.Children.OfType<Panel>().FirstOrDefault(p => Grid.GetColumn(p) == 1);
             if (content is null) continue;
+            // Stryker restore Linq,Statement
             var text = WriteBlocks(content.Children, separator);
             if (text.Length == 0) continue;
 
@@ -467,6 +470,7 @@ internal sealed partial class SelectionMarkdownWriter
     /// <summary>The Markdown marker of a list item: its number, a bullet, or a bullet and its task box.</summary>
     private static string ListMarker(Grid item)
     {
+        // Stryker disable once Linq : ListRenderer gives every item its marker
         var markerControl = item.Children.FirstOrDefault(c => Grid.GetColumn(c) == 0);
         var glyph = markerControl switch
         {
@@ -478,15 +482,15 @@ internal sealed partial class SelectionMarkdownWriter
         {
             TaskCheckGlyph.CheckedGlyph => "- [x]",
             TaskCheckGlyph.UncheckedGlyph => "- [ ]",
-            { Length: > 1 } number when char.IsAsciiDigit(number[0]) && number[^1] is '.' or ')' => number,
+            [var first, .., '.' or ')'] when char.IsAsciiDigit(first) => glyph,
             _ => "-",
         };
     }
 
     private string WriteTable(Grid table)
     {
+        // A table always has its header row.
         var cells = table.Children.OfType<Border>().ToList();
-        if (cells.Count == 0) return string.Empty;
         var columns = cells.Max(Grid.GetColumn) + 1;
 
         var rows = new List<string>();
@@ -504,6 +508,7 @@ internal sealed partial class SelectionMarkdownWriter
                     text = WriteEntryInlines(entry, start, end);
                     any = true;
                 }
+                // Stryker disable once String : a cell's text has no line breaks but hard ones, written as <br>
                 texts[Grid.GetColumn(cell)] = text.Replace("|", "\\|").Replace("\\\n", "<br>").Replace("\n", " ");
             }
             if (!any) continue;

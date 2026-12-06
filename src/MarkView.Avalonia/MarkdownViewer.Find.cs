@@ -95,6 +95,7 @@ public partial class MarkdownViewer
     public void ClearFind()
     {
         _findText = null;
+        // Stryker disable once Unary : with no search there is no match, so none is current either way
         UpdateFind(-1);
     }
 

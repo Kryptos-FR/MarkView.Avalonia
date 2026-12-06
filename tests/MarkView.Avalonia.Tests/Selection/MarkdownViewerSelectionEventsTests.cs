@@ -281,10 +281,12 @@ public class MarkdownViewerSelectionEventsTests
         using var f = Show(AlphaBeta);
         f.Viewer.SelectAll();
         f.Changes.Clear();
+        f.Selecting.Clear();
 
         f.Viewer.Markdown = "";
 
         Assert.Equal([""], f.Changes);
+        Assert.Equal([false], f.Selecting);
         Assert.False(f.Viewer.HasSelection);
     }
 
@@ -531,6 +533,22 @@ public class MarkdownViewerSelectionEventsTests
 
         Click(button);
 
+        Assert.Equal("keep", await f.Window.Clipboard!.TryGetTextAsync());
+        Assert.DoesNotContain("copied", button.Classes);
+    }
+
+    [AvaloniaFact]
+    public async Task An_empty_code_block_copy_writes_nothing_and_shows_no_confirmation()
+    {
+        using var f = Show("```\n```");
+        await f.Window.Clipboard!.SetTextAsync("keep");
+        var raised = 0;
+        f.Viewer.CopyingToClipboard += (_, _) => raised++;
+        var button = CopyButton(f.Viewer);
+
+        Click(button);
+
+        Assert.Equal(0, raised);
         Assert.Equal("keep", await f.Window.Clipboard!.TryGetTextAsync());
         Assert.DoesNotContain("copied", button.Classes);
     }

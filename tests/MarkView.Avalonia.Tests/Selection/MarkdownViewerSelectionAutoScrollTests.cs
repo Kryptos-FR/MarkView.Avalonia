@@ -153,6 +153,29 @@ public class MarkdownViewerSelectionAutoScrollTests
     }
 
     [AvaloniaFact]
+    public void Past_the_bottom_edge_the_selection_ends_on_the_line_just_above_it()
+    {
+        var words = string.Join(' ', Enumerable.Range(0, 400).Select(i => $"w{i:000}"));
+        using var f = Show(words);
+        var block = Assert.Single(f.Blocks);
+        var lines = block.TextLayout.TextLines;
+        const int line = 20;
+        // A line boundary exactly at the bottom edge of the viewport.
+        var top = block.TranslatePoint(default, f.ScrollViewer)!.Value.Y + block.Padding.Top;
+        f.ScrollViewer.Offset = new Vector(0, top + lines.Take(line + 1).Sum(l => l.Height) - ViewerHeight);
+        f.Window.UpdateLayout();
+        var start = new Point(100, ViewerTop + 50);
+        f.Window.MouseDown(start, MouseButton.Left);
+        f.Window.MouseMove(start + new Vector(0, 10), RawInputModifiers.LeftMouseButton);
+
+        f.Window.MouseMove(new Point(100, ViewerBottom + 26), RawInputModifiers.LeftMouseButton);
+
+        var selected = f.Viewer.SelectedText;
+        var end = words.IndexOf(selected, StringComparison.Ordinal) + selected.Length;
+        Assert.InRange(end, lines[line].FirstTextSourceIndex, lines[line + 1].FirstTextSourceIndex - 1);
+    }
+
+    [AvaloniaFact]
     public void Dragging_above_the_viewer_scrolls_up()
     {
         using var f = Show();
@@ -217,6 +240,21 @@ public class MarkdownViewerSelectionAutoScrollTests
         scroll.Step(Start + TimeSpan.FromMilliseconds(100));
 
         Assert.Equal(offset - 25 * SelectionAutoScroll.SpeedPerPixel * 0.1, f.ScrollViewer.Offset.Y, 3);
+    }
+
+    [AvaloniaFact]
+    public void An_edge_band_left_once_stays_in_use_while_the_pointer_moves_on_outside_it()
+    {
+        using var f = Show();
+        var top = f.ScrollParagraphTo(300, 10);
+        f.Window.MouseDown(f.At(top, 1), MouseButton.Left);
+        f.Window.MouseMove(f.At(top, 5), RawInputModifiers.LeftMouseButton);
+        f.Window.MouseMove(new Point(100, ViewerTop + 100), RawInputModifiers.LeftMouseButton);
+        f.Window.MouseMove(new Point(100, ViewerTop + 110), RawInputModifiers.LeftMouseButton);
+
+        f.Window.MouseMove(f.At(top, 5), RawInputModifiers.LeftMouseButton);
+
+        Assert.NotNull(f.Viewer.ActiveSelectionAutoScroll);
     }
 
     [AvaloniaFact]

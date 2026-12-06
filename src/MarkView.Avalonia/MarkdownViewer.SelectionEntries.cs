@@ -61,10 +61,8 @@ public partial class MarkdownViewer
                     break;
                 case Border border when border.Classes.Contains("markdown-code-block")
                     && CodeBlockToolbar.FindCode(border) is { } codeTb:
-                    Register(layer, new IndexEntry(codeTb,
-                        codeTb.Inlines != null
-                            ? MarkdownSelectableTextBlock.ExtractPlainText(codeTb.Inlines)
-                            : codeTb.Text ?? string.Empty), ref marker);
+                    // Code renderers write code as runs, and a TextBlock's inlines are never null.
+                    Register(layer, new IndexEntry(codeTb, MarkdownSelectableTextBlock.ExtractPlainText(codeTb.Inlines!)), ref marker);
                     break;
                 // A code block a streaming session is growing: a text block per chunk of lines (see GrowingCodeBlock).
                 case Border border when border.Classes.Contains("markdown-code-block")
@@ -106,6 +104,7 @@ public partial class MarkdownViewer
                 else if (gridChild is Panel pnl && Grid.GetColumn(pnl) == 1)
                     contentPanel = pnl;
             }
+            // Stryker disable once Statement : ListRenderer gives every item its content panel
             if (contentPanel is null) continue;
 
             var marker = string.IsNullOrEmpty(markerTb?.Text) ? null : markerTb;
@@ -143,6 +142,7 @@ public partial class MarkdownViewer
             if (tb is null) continue;
 
             Dictionary<int, string>? embeddedText = null;
+            // Stryker disable once String : TableRenderer gives every cell a panel
             var text = cell.Child is Panel p ? ExtractPanelText(p, out embeddedText) : string.Empty;
             // Separator: "\n" if this is the last cell in its row, "\t" otherwise.
             bool isLastInRow = i == cells.Count - 1

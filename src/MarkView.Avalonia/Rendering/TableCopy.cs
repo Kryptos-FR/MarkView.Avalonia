@@ -29,9 +29,13 @@ internal static class TableCopy
         Grid? found = null;
         foreach (var table in root.GetLogicalDescendants().OfType<Grid>().Where(IsTable))
         {
-            if (!table.IsEffectivelyVisible || table.TranslatePoint(default, relativeTo) is not { } origin)
+            if (!table.IsEffectivelyVisible)
                 continue;
-            if (new Rect(origin, table.Bounds.Size).Contains(position))
+            // A local, not a pattern variable: Stryker drops every mutant of a method where one leaves it unassigned.
+            var origin = table.TranslatePoint(default, relativeTo);
+            if (origin is null)
+                continue;
+            if (new Rect(origin.Value, table.Bounds.Size).Contains(position))
                 found = table;
         }
         return found;
@@ -64,6 +68,7 @@ internal static class TableCopy
             {
                 var text = MarkdownViewer.FindFirstTextBlock(cell) is { } first && entries.TryGetValue(first, out var entry)
                     ? EntryText(entry)
+                    // Stryker disable once String : every cell has a text block, registered with the table
                     : string.Empty;
                 texts[Grid.GetColumn(cell)] = string.Join(' ', text.Split(['\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries));
             }

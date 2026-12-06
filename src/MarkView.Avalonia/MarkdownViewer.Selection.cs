@@ -131,6 +131,7 @@ public partial class MarkdownViewer
     public Task CopyToClipboardAsync()
     {
         var text = GetSelectedText();
+        // Stryker disable once Equality : no text is copied without it; this only skips building the HTML
         var html = text.Length > 0 && IsHtmlCopyEnabled && HtmlClipboardFormat.IsSupported ? GetSelectedHtml() : null;
         return CopyAsync(MarkdownCopyOrigin.Selection, text, html);
     }
@@ -183,6 +184,7 @@ public partial class MarkdownViewer
     {
         if (_selectionLayer is not { } layer) return Task.CompletedTask;
         var text = TableCopy.ToTabSeparatedValues(table, layer);
+        // Stryker disable once Equality : no text is copied without it; this only skips building the HTML
         var html = text.Length > 0 && IsHtmlCopyEnabled && HtmlClipboardFormat.IsSupported
             ? RenderHtml(GetTableMarkdown(table, layer))
             : null;
@@ -223,6 +225,7 @@ public partial class MarkdownViewer
         if ((BaseUri ?? InferBaseUri(Source)) is { } baseUri)
             renderer.LinkRewriter = url => ResolveAgainst(baseUri, url);
         renderer.Render(Markdig.Markdown.Parse(markdown, pipeline));
+        // Stryker disable once Statement : a StringWriter has nothing to flush
         writer.Flush();
         return writer.ToString();
     }
@@ -239,6 +242,7 @@ public partial class MarkdownViewer
     /// </summary>
     private string SourceOf(Block first, Block last)
     {
+        // Stryker disable once String : a document with blocks has the text it was rendered from
         var text = _renderedMarkdown ?? string.Empty;
         // Positions past the text are those of closers a streaming update added to heal the tail.
         var start = Math.Clamp(ToSourcePosition(_sourceShifts, first.Span.Start, 0).Position, 0, text.Length);
@@ -246,6 +250,7 @@ public partial class MarkdownViewer
         // A block always ends a line, but its span can stop before the end of that line (an ATX heading's
         // closing sequence).
         var lineEnd = text.IndexOfAny(['\r', '\n'], end);
+        // Stryker disable once Equality : the line end is searched from past the block's start, never at 0
         return text[start..(lineEnd < 0 ? text.Length : lineEnd)].TrimEnd('\r', '\n');
     }
 

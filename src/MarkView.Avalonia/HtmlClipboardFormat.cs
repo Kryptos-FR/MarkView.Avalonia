@@ -27,10 +27,12 @@ internal static class HtmlClipboardFormat
     /// <summary>Adds <paramref name="html"/>, a fragment, to <paramref name="item"/> in this platform's HTML format.</summary>
     public static void Set(DataTransferItem item, string html)
     {
+        // Stryker disable Statement : mutation testing runs on Linux; the Windows format is tested through ToWindowsFormat
         if (OperatingSystem.IsWindows())
             item.Set(WindowsFormat, ToWindowsFormat(html));
         else if (OperatingSystem.IsMacOS())
             item.Set(MacOSFormat, html);
+        // Stryker restore Statement
         else if (IsUnix)
             item.Set(LinuxFormat, html);
     }
@@ -80,6 +82,7 @@ internal static class HtmlClipboardFormat
         if (index < 0) return null;
         var value = header.AsSpan(index + name.Length);
         var lineEnd = value.IndexOfAny('\r', '\n');
+        // Stryker disable once Equality : a value that starts with a line end parses as no number either way
         return int.TryParse(lineEnd < 0 ? value : value[..lineEnd], NumberStyles.None, CultureInfo.InvariantCulture, out var offset)
             ? offset : null;
     }

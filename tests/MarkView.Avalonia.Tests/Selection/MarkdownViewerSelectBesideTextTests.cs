@@ -7,7 +7,6 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
@@ -59,13 +58,10 @@ public class MarkdownViewerSelectBesideTextTests
     {
         var viewer = new MarkdownViewer
         {
+            Template = ScrollingViewerTemplate.Create(),
             Padding = padding,
             Markdown = markdown,
         };
-        viewer.Styles.Add(new StyleInclude((Uri?)null)
-        {
-            Source = new Uri("avares://MarkView.Avalonia/Themes/MarkdownTheme.axaml"),
-        });
         var window = new Window { Width = 500, Height = 400, Content = viewer };
         // The headless text drawing has no hit-testable glyphs; a transparent background stands in.
         window.Styles.Add(new Style(x => x.OfType<MarkdownSelectableTextBlock>())
@@ -220,6 +216,40 @@ public class MarkdownViewerSelectBesideTextTests
         f.Window.MouseUp(new Point(450, end.Y), MouseButton.Left);
 
         Assert.Equal(string.Empty, f.Viewer.SelectedText);
+    }
+
+    [AvaloniaFact]
+    public void A_move_within_the_drag_threshold_after_a_press_beside_the_text_selects_nothing()
+    {
+        using var f = Show("First paragraph\n\nSecond paragraph");
+        var block = f.Blocks[1];
+        var (top, _) = f.Extent(block);
+        // Across the middle of the second character, from just above the paragraph into it: a drag would select it.
+        var middle = (f.At(block, 1).X + f.At(block, 2).X) / 2 - 0.5;
+        var press = new Point(middle - 1, top - 1);
+        var move = new Point(middle + 1, top + 1);
+        Assert.True(Point.Distance(press, move) < 3, "the move stays within the drag threshold");
+
+        f.Window.MouseDown(press, MouseButton.Left);
+        f.Window.MouseMove(move, RawInputModifiers.LeftMouseButton);
+        f.Window.MouseUp(move, MouseButton.Left);
+
+        Assert.Equal(string.Empty, f.Viewer.SelectedText);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_press_on_the_text_or_beside_it_focuses_the_viewer(bool onText)
+    {
+        using var f = Show("Short\n\nSecond paragraph", new Thickness(0, 0, 180, 0));
+        var end = f.At(f.Blocks[0], 5);
+        var press = onText ? f.At(f.Blocks[0], 2) : InRightPadding(f, end.Y);
+        Assert.False(f.Viewer.IsFocused);
+
+        f.Window.MouseDown(press, MouseButton.Left);
+
+        Assert.True(f.Viewer.IsFocused);
     }
 
     [AvaloniaFact]

@@ -254,7 +254,7 @@ public class DocumentSelectionLayerTruncateTests
     {
         var layer = ThreeEntries();
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => layer.TruncateTo(entryCount));
+        Assert.Equal("entryCount", Assert.Throws<ArgumentOutOfRangeException>(() => layer.TruncateTo(entryCount)).ParamName);
         Assert.Equal(3, layer.EntryCount);
     }
 }
