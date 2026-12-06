@@ -132,6 +132,8 @@ MarkdownViewerDefaults.Extensions.AddSvg();   // every viewer
 
 A relative address is resolved against `BaseUri` first.
 
+An SVG shows only what it holds. Its references to anything else, such as an `<image>` or a `<use>` that points to a web address or a file, or a `url(…)` in a clip path, mask, filter or marker, are not loaded, since Svg.Skia would load them by itself, past [`UrlTransform`](displaying-documents.md#filtering-links-and-images), the resource resolver and the rules for `file://` images above. References inside the SVG (`#id`) and `data:` images still work. Saving the image keeps the file as it was.
+
 ## Mermaid diagrams
 
 The `MarkView.Avalonia.Mermaid` package draws fenced `mermaid` blocks as diagrams, with [Mermaider](https://github.com/nullean/mermaider), in .NET: no browser, WebView or JavaScript.
