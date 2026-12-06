@@ -765,10 +765,18 @@ internal sealed class DocumentSelectionLayer : Control
                 if (distance < besideDistance)
                     (beside, besideDistance) = (entry, distance);
             }
-            else if (bounds.Bottom < y && y - bounds.Bottom < aboveDistance)
-                (above, aboveDistance) = (entry, y - bounds.Bottom);
-            else if (bounds.Top > y && bounds.Top - y < belowDistance)
-                (below, belowDistance) = (entry, bounds.Top - y);
+            // In document order, the last entry above ends the text above and the first one below starts the text
+            // below, whichever ends lowest or starts highest (e.g. of the cells of a table row, whatever their heights).
+            else if (bounds.Bottom < y)
+            {
+                above = entry;
+                aboveDistance = Math.Min(aboveDistance, y - bounds.Bottom);
+            }
+            else
+            {
+                below ??= entry;
+                belowDistance = Math.Min(belowDistance, bounds.Top - y);
+            }
         }
 
         if (beside is not null)

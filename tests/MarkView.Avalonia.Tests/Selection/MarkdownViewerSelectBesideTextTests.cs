@@ -157,6 +157,36 @@ public class MarkdownViewerSelectBesideTextTests
         Assert.Equal("Second", f.Viewer.SelectedText);
     }
 
+    [AvaloniaTheory]
+    [InlineData("| c | d |")]
+    [InlineData("| c<br>c | d |")]
+    public void A_press_just_below_a_table_starts_at_its_end(string lastRow)
+    {
+        using var f = Show($"| a | b |\n|---|---|\n{lastRow}\n\nAfter");
+        var after = f.Blocks[^1];
+        var tableBottom = f.Blocks[..^1].Max(b => f.Extent(b).Bottom);
+        Assert.True(f.Extent(after).Top - tableBottom > 2, "the table and the paragraph have a gap between them");
+
+        f.Drag(new Point(5, tableBottom + 1), f.At(after, 3));
+
+        Assert.Equal("\nAft", f.Viewer.SelectedText);
+    }
+
+    [AvaloniaTheory]
+    [InlineData("| a | b |")]
+    [InlineData("| a | b<br>b |")]
+    public void A_press_just_above_a_table_starts_at_its_start(string header)
+    {
+        using var f = Show($"Before\n\n{header}\n|---|---|\n| c | d |");
+        var before = f.Blocks[0];
+        var tableTop = f.Blocks[1..].Min(b => f.Extent(b).Top);
+        Assert.True(tableTop - f.Extent(before).Bottom > 2, "the paragraph and the table have a gap between them");
+
+        f.Drag(new Point(300, tableTop - 1), f.At(before, 3));
+
+        Assert.Equal("ore\n", f.Viewer.SelectedText);
+    }
+
     [AvaloniaFact]
     public void A_press_below_all_text_starts_at_the_end_of_the_document()
     {

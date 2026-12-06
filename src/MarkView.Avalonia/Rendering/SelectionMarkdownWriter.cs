@@ -188,7 +188,8 @@ internal sealed partial class SelectionMarkdownWriter
         if (textBlock.FindLogicalAncestorOfType<Border>() is { } cell && cell.Classes.Contains("markdown-table-cell")
             && cell.Child is Panel panel)
             WritePanelInlines(sb, panel, ref position, start, end);
-        else if (textBlock.Inlines is { } inlines)
+        // As a text block draws its text when it has no inlines.
+        else if (textBlock.Inlines is { Count: > 0 } inlines)
             WriteInlines(sb, inlines, ref position, start, end);
         else
             sb.Append(Escape(entry.PlainText[start..end]));
@@ -393,7 +394,8 @@ internal sealed partial class SelectionMarkdownWriter
                     .OfType<Panel>().SelectMany(p => p.Children));
                 return alert.Length == 0 ? alert : Quote($"[!{AlertKind(border)}]\n{alert}");
             case Border { Child: Panel panel } border when border.Classes.Contains("markdown-blockquote"):
-                return Quote(WriteBlocks(panel.Children));
+                var quote = WriteBlocks(panel.Children);
+                return quote.Length == 0 ? quote : Quote(quote);
             case Border { Child: Panel panel }:
                 return WriteBlocks(panel.Children);
             case Panel panel:
