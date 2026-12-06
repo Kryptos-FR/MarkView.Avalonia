@@ -54,26 +54,30 @@ public sealed class SvgImageLoader : IImageLoader
     {
         try
         {
-            SvgSource source;
             byte[] bytes;
+            Uri? location = null;
 
             if (url.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
             {
                 bytes = DataUri.Decode(url);
-                source = await Task.Run(() => Load(bytes), cancellationToken);
             }
             else
             {
-                if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
+                if (!Uri.TryCreate(url, UriKind.Absolute, out location))
                     return null;
-                using var responseStream = await resources.OpenAsync(uri, cancellationToken);
+                using var responseStream = await resources.OpenAsync(location, cancellationToken);
                 if (responseStream is null)
                     return null;
                 using var buffer = new MemoryStream();
                 await responseStream.CopyToAsync(buffer, cancellationToken);
                 bytes = buffer.ToArray();
-                source = await Task.Run(() => Load(bytes), cancellationToken);
             }
+
+            // In a document, the images the SVG draws from other files are loaded under the document's rules.
+            var drawn = resources is DocumentImageResources document
+                ? await SvgImages.EmbedAsync(bytes, location, document, cancellationToken)
+                : bytes;
+            var source = await Task.Run(() => Load(drawn), cancellationToken);
 
             // SvgImage is an AvaloniaObject — must be created on the UI thread.
             // LoadAsync is always awaited from LoadImageAsync which starts on the Avalonia UI
@@ -88,13 +92,15 @@ public sealed class SvgImageLoader : IImageLoader
             throw;
         }
         // Stryker disable once Block : removing the body leaves an empty catch, and Stryker substitutes the default return value (null) for the missing return, which is exactly what the body returns
-        catch (Exception e) when (e is HttpRequestException or IOException or XmlException) { return null; }
+        catch (Exception e) when (e is HttpRequestException or IOException or XmlException or InvalidDataException) { return null; }
     }
 
     // Only what the SVG holds itself. Svg.Skia otherwise loads the targets of its references by itself (an
     // <image> or a <use> href, a url() in a clip-path, mask, filter or marker, in an attribute or in CSS), from
     // http(s) or a file, past the viewer's UrlTransform, its resource resolver and the document's rules for file:
     // images. The policy is the document's own: Svg.Skia's static switches would change every SVG the application loads.
+    // In a document, SvgImages has written in beforehand the images the SVG draws from other files that the document
+    // may load.
     private static SvgSource Load(byte[] svg)
     {
         using var stream = new MemoryStream(svg);

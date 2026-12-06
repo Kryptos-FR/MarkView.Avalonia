@@ -51,7 +51,8 @@ public class AvaloniaRenderer : RendererBase
 
     /// <summary>The resolver image loaders read through: <see cref="ResourceResolver"/>, then the renderer's own loading.</summary>
     internal IResourceResolver EffectiveResourceResolver =>
-        ResourceResolver is { } resolver ? new FallbackResourceResolver(resolver) : DefaultResourceResolver.Instance;
+        new DocumentImageResources(ResourceResolver is { } resolver ? new FallbackResourceResolver(resolver) : DefaultResourceResolver.Instance,
+            UrlTransform, BaseUri);
 
     /// <summary>
     /// Whether the document may load the image at <paramref name="url"/>. A <c>file:</c> image is read only
@@ -61,7 +62,10 @@ public class AvaloniaRenderer : RendererBase
     /// document from anywhere else could otherwise collect them. Judged on the URL as parsed, as the image loaders
     /// read it: .NET also takes <c>//server/share/a.png</c> and <c>\\server\share\a.png</c> for network shares.
     /// </summary>
-    internal bool MayLoadImage(string url)
+    internal bool MayLoadImage(string url) => MayLoadImage(url, BaseUri);
+
+    /// <summary>Whether a document from <paramref name="document"/> may load the image at <paramref name="url"/>, as <see cref="MayLoadImage(string)"/>.</summary>
+    internal static bool MayLoadImage(string url, Uri? document)
     {
         // The usual addresses, data: URIs that can be megabytes long among them, need no parse.
         if (url.StartsWith("http:", StringComparison.OrdinalIgnoreCase) || url.StartsWith("https:", StringComparison.OrdinalIgnoreCase)
@@ -69,10 +73,10 @@ public class AvaloniaRenderer : RendererBase
             return true;
         if (!Uri.TryCreate(url, UriKind.Absolute, out var image) || !image.IsFile)
             return true;
-        if (BaseUri is { Scheme: "http" or "https" })
+        if (document is { Scheme: "http" or "https" })
             return false;
         return image.Host.Length == 0
-            || BaseUri is { IsFile: true } document && string.Equals(document.Host, image.Host, StringComparison.OrdinalIgnoreCase);
+            || document is { IsFile: true } && string.Equals(document.Host, image.Host, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>
