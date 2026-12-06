@@ -19,6 +19,7 @@
       "**/Extensions/BitmapImageLoader.cs",
       "**/Extensions/DataUri.cs",
       "**/Extensions/DefaultResourceResolver.cs",
+      "**/Extensions/DocumentImageResources.cs",
       "**/Extensions/FenceRendererFactory.cs",
       "**/Extensions/ICodeHighlighter.cs",
       "**/Extensions/IImageLoader.cs",
