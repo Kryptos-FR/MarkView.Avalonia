@@ -22,6 +22,7 @@ using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
 
 using MarkView.Avalonia.Extensions;
+using MarkView.Avalonia.Parsing;
 using MarkView.Avalonia.Rendering;
 using MarkView.Avalonia.Rendering.Blocks;
 using MarkView.Avalonia.Rendering.Inlines;
@@ -691,7 +692,7 @@ public partial class MarkdownViewer : ContentControl
         }
 
         var markdownText = PreprocessImageSizes(markdown, EffectivePipeline, out _sourceShifts);
-        var document = Markdig.Markdown.Parse(markdownText, EffectivePipeline);
+        var document = DocumentParser.Parse(markdownText, EffectivePipeline);
 
         AvaloniaRenderer renderer;
         DocumentSelectionLayer layer;
@@ -852,7 +853,7 @@ public partial class MarkdownViewer : ContentControl
         if (!ImageSizeHintRegex().IsMatch(markdown))
             return markdown;
 
-        var code = CodeRanges(Markdig.Markdown.Parse(markdown, pipeline));
+        var code = CodeRanges(DocumentParser.Parse(markdown, pipeline));
         int offset = 0, lines = 0, next = 0;
         return ImageSizeHintRegex().Replace(markdown, m =>
         {

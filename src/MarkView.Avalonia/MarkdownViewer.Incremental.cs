@@ -6,6 +6,7 @@ using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 
 using MarkView.Avalonia.Automation;
+using MarkView.Avalonia.Parsing;
 using MarkView.Avalonia.Rendering;
 
 namespace MarkView.Avalonia;
@@ -56,7 +57,7 @@ public partial class MarkdownViewer
         _renderedMarkdown = markdown;
 
         var markdownText = PreprocessImageSizes(markdown, EffectivePipeline, out _sourceShifts);
-        var document = Markdig.Markdown.Parse(markdownText, EffectivePipeline);
+        var document = DocumentParser.Parse(markdownText, EffectivePipeline);
         var renderer = live.Renderer;
         renderer.IsStreaming = false;
         renderer.ProvisionalStart = int.MaxValue;
