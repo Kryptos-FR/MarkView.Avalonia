@@ -257,10 +257,11 @@ public class SelectionLayerTests
         var layer = new DocumentSelectionLayer();
         layer.Register(new IndexEntry(MakeBlock("Hello"), "Hello", "\n"));
 
-        // No anchor set → must not throw, selection stays empty
+        // No anchor set → must not throw, selection stays empty, and no drag starts
         layer.OnPointerMoved(new Point(0, 0));
 
         Assert.Equal(string.Empty, layer.GetSelectedText());
+        Assert.False(layer.IsSelecting);
     }
 
     [Fact]

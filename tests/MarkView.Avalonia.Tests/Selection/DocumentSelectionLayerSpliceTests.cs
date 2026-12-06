@@ -1,6 +1,7 @@
 // Copyright (c) Nicolas Musset
 // Distributed under the MIT license. See the LICENSE.md file in the project root for more information.
 
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 
@@ -67,6 +68,49 @@ public class DocumentSelectionLayerSpliceTests
     }
 
     [AvaloniaFact]
+    public void Selection_end_at_the_end_of_a_removed_entry_moves_to_the_end_of_the_entry_before()
+    {
+        var layer = ThreeEntries();
+        layer.SetSelectionForTest(2, 10);   // "pha\nbeta", ending at the end of "beta", not in the separator after it
+
+        layer.Splice(1, 1, [Entry("bbb")]);
+
+        Assert.Equal((2, 5), layer.SelectionForTest);
+    }
+
+    [AvaloniaFact]
+    public void Splice_finds_the_top_level_blocks_again_before_the_next_layout()
+    {
+        // Laid out once, so the blocks found in that pass are cached for it.
+        var window = new Window { Width = 300, Height = 300 };
+        window.Show();
+        try
+        {
+            var blocks = new[] { "alpha", "beta", "gamma" }.Select(text => new TextBlock { Text = text, Height = 20 }).ToArray();
+            var document = new StackPanel();
+            document.Children.AddRange(blocks);
+            var layer = new DocumentSelectionLayer { Document = document };
+            window.Content = new Grid { Children = { document, layer } };
+            window.UpdateLayout();
+            Assert.Equal(1, layer.LayoutCount);
+            foreach (var block in blocks)
+                layer.Register(new IndexEntry(block, block.Text!, "\n"));
+            var beta = layer.Entries[1];
+            Assert.Same(beta, layer.HitTestEntry(new Point(5, 30)));
+
+            // The first block leaves the document, before any layout moves the others up.
+            document.Children.RemoveAt(0);
+            layer.Splice(0, 1, []);
+
+            Assert.Same(beta, layer.HitTestEntry(new Point(5, 30)));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
     public void Selection_end_in_a_removed_entry_moves_to_the_end_of_the_entry_before()
     {
         var layer = ThreeEntries();
@@ -116,9 +160,10 @@ public class DocumentSelectionLayerSpliceTests
     {
         var layer = ThreeEntries();
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => layer.Splice(-1, 0, []));
-        Assert.Throws<ArgumentOutOfRangeException>(() => layer.Splice(0, -1, []));
-        Assert.Throws<ArgumentOutOfRangeException>(() => layer.Splice(2, 2, []));
+        // Rejected up front, by name, before the entries are read or changed.
+        Assert.Equal("start", Assert.Throws<ArgumentOutOfRangeException>(() => layer.Splice(-1, 0, [])).ParamName);
+        Assert.Equal("removeCount", Assert.Throws<ArgumentOutOfRangeException>(() => layer.Splice(0, -1, [])).ParamName);
+        Assert.Equal("removeCount", Assert.Throws<ArgumentOutOfRangeException>(() => layer.Splice(2, 2, [])).ParamName);
         Assert.Equal(3, layer.EntryCount);
     }
 

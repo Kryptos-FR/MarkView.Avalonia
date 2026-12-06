@@ -107,12 +107,14 @@ internal sealed class DocumentSelectionLayer : Control
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
+        // Stryker disable once Statement : the base method is empty
         base.OnAttachedToVisualTree(e);
         LayoutUpdated += OnLayoutUpdated;
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
+        // Stryker disable once Statement : the base method is empty
         base.OnDetachedFromVisualTree(e);
         LayoutUpdated -= OnLayoutUpdated;
     }
@@ -197,8 +199,10 @@ internal sealed class DocumentSelectionLayer : Control
         get;
         set
         {
+            // Stryker disable once Statement : setting the height it has selects the same range and draws the same
             if (field.Equals(value)) return;
             field = value;
+            // Stryker disable once Statement : a headless test cannot see a redraw
             InvalidateVisual();
             ReportSelectionChange();
         }
@@ -227,7 +231,9 @@ internal sealed class DocumentSelectionLayer : Control
             if (bounds.Top >= cut)
                 return shownEnd ?? entry.AbsStart;
             shownEnd = entry.AbsEnd;
-            if (bounds.Bottom <= VisibleHeight + 0.5 || entry.TextBlock is not { } textBlock)
+            // A local, not a pattern variable: Stryker drops every mutant of a method where one leaves it unassigned.
+            var textBlock = entry.TextBlock;
+            if (bounds.Bottom <= VisibleHeight + 0.5 || textBlock is null)
                 continue;
             var lineTop = bounds.Top + textBlock.Padding.Top;
             foreach (var line in textBlock.TextLayout.TextLines)
@@ -327,6 +333,7 @@ internal sealed class DocumentSelectionLayer : Control
 
         // Which entries were removed matters only for a selection or find matches; a streaming update, which
         // usually has neither, allocates nothing for it.
+        // Stryker disable once Conditional,Logical,Equality : an empty set removes as little as none, it only costs more
         var removedEntries = removeCount > 0 && (_anchor is not null || _findMatches.Count > 0)
             ? new HashSet<IndexEntry>(_entries.Skip(start).Take(removeCount))
             : null;
@@ -368,6 +375,7 @@ internal sealed class DocumentSelectionLayer : Control
         if (CurrentFindMatch >= _findMatches.Count)
             CurrentFindMatch = -1;
 
+        // Stryker disable once Statement : a headless test cannot see a redraw
         InvalidateVisual();
         ReportSelectionChange();
     }
@@ -402,6 +410,7 @@ internal sealed class DocumentSelectionLayer : Control
         if (_entries.Count == 0) return;
         _anchor = 0;
         _focus = _entries[^1].AbsEnd;   // up to (not including) trailing separator
+        // Stryker disable once Statement : a headless test cannot see a redraw
         InvalidateVisual();
         ReportSelectionChange();
     }
@@ -411,6 +420,7 @@ internal sealed class DocumentSelectionLayer : Control
     {
         _anchor = null;
         _focus = null;
+        // Stryker disable once Statement : a headless test cannot see a redraw
         InvalidateVisual();
         ReportSelectionChange();
     }
@@ -442,10 +452,12 @@ internal sealed class DocumentSelectionLayer : Control
 
             int localStart = Math.Max(0, selStart - entry.AbsStart);
             int localEnd = Math.Min(entry.PlainText.Length, selEnd - entry.AbsStart);
+            // Stryker disable once Equality : appending no text appends nothing
             if (localEnd > localStart)
                 AppendText(sb, entry, localStart, localEnd, ref otherLineEndings);
 
             // Append separator if selection extends into or past the separator gap
+            // Stryker disable once Equality : appending an empty separator appends nothing
             if (selEnd > entry.AbsEnd && entry.Separator.Length > 0)
                 Append(sb, entry.Separator, ref otherLineEndings);
         }
@@ -566,6 +578,7 @@ internal sealed class DocumentSelectionLayer : Control
         _pressedUnit = UnitAround(hit.Character, _unit);
         _anchor = _pressedUnit.Start;
         _focus = _pressedUnit.End;
+        // Stryker disable once Statement : a headless test cannot see a redraw
         InvalidateVisual();
         ReportSelectionChange();
     }
@@ -580,6 +593,7 @@ internal sealed class DocumentSelectionLayer : Control
     {
         if (_anchor is null) return;
         IsSelecting = true;
+        // Stryker disable once NullCoalescing : over text, the nearest position is the one under the pointer
         if ((HitTestPosition(posInLayer) ?? NearestPosition(posInLayer)) is not { } hit) return;
         // Past the unit the press selected, the selection takes in the whole unit under the pointer.
         if (_unit == SelectionUnit.Character)
@@ -590,6 +604,7 @@ internal sealed class DocumentSelectionLayer : Control
             (_anchor, _focus) = (_pressedUnit.End, UnitAround(hit.Character, _unit).Start);
         else
             (_anchor, _focus) = (_pressedUnit.Start, _pressedUnit.End);
+        // Stryker disable once Statement : a headless test cannot see a redraw
         InvalidateVisual();
         ReportSelectionChange();
     }
@@ -627,6 +642,7 @@ internal sealed class DocumentSelectionLayer : Control
     private static (int Start, int End) WordAround(string text, int index)
     {
         // A hit inside a surrogate pair is on the pair.
+        // Stryker disable once Equality : the low surrogate of a pair is never the first character
         if (index > 0 && char.IsLowSurrogate(text[index]) && char.IsHighSurrogate(text[index - 1]))
             index--;
 
@@ -641,6 +657,7 @@ internal sealed class DocumentSelectionLayer : Control
         var start = index;
         while (start > 0)
         {
+            // Stryker disable once Equality : the low surrogate of a pair is never the first character
             var previous = start - (start > 1 && char.IsLowSurrogate(text[start - 1]) && char.IsHighSurrogate(text[start - 2]) ? 2 : 1);
             if (!inRun(text, previous)) break;
             start = previous;
@@ -711,6 +728,7 @@ internal sealed class DocumentSelectionLayer : Control
 
             // Entries are in document order (top to bottom). Once cached bounds show
             // we've passed the pointer's Y, no further entry can match.
+            // Stryker disable once Statement : the entries further down do not contain the point either; this only stops early
             if (entry.CachedBounds is { } b && b.Top > posInLayer.Y)
                 break;
 
@@ -762,11 +780,13 @@ internal sealed class DocumentSelectionLayer : Control
             if (y >= bounds.Top && y <= bounds.Bottom)
             {
                 var distance = Math.Max(0, Math.Max(bounds.Left - posInLayer.X, posInLayer.X - bounds.Right));
+                // Stryker disable once Equality : which of two entries as near a press goes to is arbitrary
                 if (distance < besideDistance)
                     (beside, besideDistance) = (entry, distance);
             }
             // In document order, the last entry above ends the text above and the first one below starts the text
             // below, whichever ends lowest or starts highest (e.g. of the cells of a table row, whatever their heights).
+            // Stryker disable once Equality : a pointer on an entry's bottom edge is beside it
             else if (bounds.Bottom < y)
             {
                 above = entry;
@@ -797,9 +817,12 @@ internal sealed class DocumentSelectionLayer : Control
 
         // Clamped into the block's content width, the hit test gives the start or end of the line on that height.
         var layout = textBlock.TextLayout;
-        var x = Math.Clamp(posInLayer.X - bounds.Left - textBlock.Padding.Left, 0,
-            Math.Max(0, bounds.Width - textBlock.Padding.Left - textBlock.Padding.Right));
-        var y = Math.Clamp(posInLayer.Y - bounds.Top - textBlock.Padding.Top, 0, Math.Max(0, layout.Height - 1));
+        // Stryker disable Arithmetic : past the content's right edge or below its last line, the hit test gives the same position
+        var width = Math.Max(0, bounds.Width - textBlock.Padding.Left - textBlock.Padding.Right);
+        var height = Math.Max(0, layout.Height - 1);
+        // Stryker restore Arithmetic
+        var x = Math.Clamp(posInLayer.X - bounds.Left - textBlock.Padding.Left, 0, width);
+        var y = Math.Clamp(posInLayer.Y - bounds.Top - textBlock.Padding.Top, 0, height);
         return ToPosition(entry, layout.HitTestPoint(new Point(x, y)));
     }
 
@@ -817,9 +840,11 @@ internal sealed class DocumentSelectionLayer : Control
         if (blocks.Count == 0)
             return (0, 0);
 
+        // Stryker disable Equality,Conditional : looking at more blocks finds the same text, this only looks at fewer
         var next = FirstIndex(blocks, block => block.Bottom >= y);
         var top = next > 0 ? blocks[next - 1].Top : blocks[0].Top;
         var bottom = next < blocks.Count ? blocks[next].Bottom : blocks[^1].Bottom;
+        // Stryker restore Equality,Conditional
         return EntriesAcross(top, bottom);
     }
 
@@ -835,6 +860,7 @@ internal sealed class DocumentSelectionLayer : Control
             var entry = _entries[i];
             if (IsHidden(entry)) continue;
 
+            // Stryker disable once Statement : the entries further down do not contain the point either; this only stops early
             if (entry.CachedBounds is { } b && b.Top > posInLayer.Y)
                 break;
 
@@ -877,7 +903,9 @@ internal sealed class DocumentSelectionLayer : Control
                 ? context.PushClip(entry.CachedClip!.Value)
                 : (DrawingContext.PushedState?)null;
 
-            if (entry.TextBlock is not { } textBlock)
+            // A local, not a pattern variable: Stryker drops every mutant of a method where one leaves it unassigned.
+            var textBlock = entry.TextBlock;
+            if (textBlock is null)
             {
                 context.DrawRectangle(SelectionBrush, null, bounds);
                 continue;

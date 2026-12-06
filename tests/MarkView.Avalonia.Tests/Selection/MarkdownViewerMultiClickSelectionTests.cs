@@ -6,7 +6,6 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
-using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
@@ -71,13 +70,10 @@ public class MarkdownViewerMultiClickSelectionTests
     {
         var viewer = new MarkdownViewer
         {
+            Template = ScrollingViewerTemplate.Create(),
             Padding = padding,
             Markdown = markdown,
         };
-        viewer.Styles.Add(new StyleInclude((Uri?)null)
-        {
-            Source = new Uri("avares://MarkView.Avalonia/Themes/MarkdownTheme.axaml"),
-        });
         var window = new Window { Width = 500, Height = 400, Content = viewer };
         // The headless text drawing has no hit-testable glyphs; a transparent background stands in.
         window.Styles.Add(new Style(x => x.OfType<MarkdownSelectableTextBlock>())
@@ -124,6 +120,9 @@ public class MarkdownViewerMultiClickSelectionTests
     [InlineData("a, b", ",", ",")]
     [InlineData("double-click", "click", "click")]
     [InlineData("שלום עולם יפה", "עולם", "עולם")]
+    // Letters and symbols outside the Basic Multilingual Plane, written as surrogate pairs.
+    [InlineData("ab\U0001D400cd x", "cd", "ab\U0001D400cd")]
+    [InlineData("a smile \U0001F600 here", "\U0001F600", "\U0001F600")]
     public void A_double_click_selects_a_word_with_its_inner_apostrophes_and_number_separators(string text, string at, string word)
     {
         using var f = Show(text);
@@ -139,6 +138,18 @@ public class MarkdownViewerMultiClickSelectionTests
         using var f = Show("one   two");
 
         f.Click(f.On(f.Blocks[0], 4), 2);
+
+        Assert.Equal("   ", f.Viewer.SelectedText);
+    }
+
+    [AvaloniaFact]
+    public void A_double_click_on_the_spaces_that_end_a_code_block_selects_them()
+    {
+        using var f = Show("```\nab   \n```");
+        var code = f.Viewer.GetVisualDescendants().OfType<TextBlock>()
+            .First(block => block.Inlines is { } inlines && MarkdownSelectableTextBlock.ExtractPlainText(inlines).StartsWith("ab", StringComparison.Ordinal));
+
+        f.Click(f.On(code, 3), 2);
 
         Assert.Equal("   ", f.Viewer.SelectedText);
     }
@@ -161,6 +172,31 @@ public class MarkdownViewerMultiClickSelectionTests
         f.Click(f.On(f.Blocks[0], "few"), 3);
 
         Assert.Equal(Paragraph, f.Viewer.SelectedText);
+    }
+
+    [AvaloniaFact]
+    public void A_triple_click_on_an_empty_line_of_a_code_block_selects_none_of_the_next_line()
+    {
+        using var f = Show("```\nline one\n\nline three\n```");
+        var code = f.Viewer.GetVisualDescendants().OfType<TextBlock>()
+            .First(block => block.Inlines is { } inlines && MarkdownSelectableTextBlock.ExtractPlainText(inlines).StartsWith("line one", StringComparison.Ordinal));
+
+        f.Click(f.On(code, 9), 3);
+
+        Assert.Equal(string.Empty, f.Viewer.SelectedText);
+    }
+
+    [AvaloniaFact]
+    public void A_triple_click_past_the_end_of_a_line_of_a_code_block_selects_that_line()
+    {
+        using var f = Show("```\nline one\nline two\n```");
+        var code = f.Viewer.GetVisualDescendants().OfType<TextBlock>()
+            .First(block => block.Inlines is { } inlines && MarkdownSelectableTextBlock.ExtractPlainText(inlines).StartsWith("line one", StringComparison.Ordinal));
+        var end = f.On(code, "one", 0.9);
+
+        f.Click(end + new Vector(100, 0), 3);
+
+        Assert.Equal("line one", f.Viewer.SelectedText);
     }
 
     [AvaloniaFact]

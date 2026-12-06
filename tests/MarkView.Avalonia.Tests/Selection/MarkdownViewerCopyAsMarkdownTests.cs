@@ -102,6 +102,8 @@ public class MarkdownViewerCopyAsMarkdownTests
     [InlineData("[a](<my file.md>), [b](<x(1).md>), [c](<>) and <https://example.com/>")]
     [InlineData("`` ` ``, ``` `` ```, `  x  ` and ` `")]
     [InlineData("Escaped \\* \\_ \\[ \\] \\< \\~ \\` \\\\ text")]
+    [InlineData("`` `a ``, `` b` ``")]
+    [InlineData("Intro\\\n\\- not a list\\\n1\\. nor this")]
     public void Blocks_rebuilt_from_their_controls_read_back_as_the_same_markdown(string markdown)
     {
         using var f = Show(markdown, v => v.Pipeline = new MarkdownPipelineBuilder().UseSupportedExtensions().Build());
@@ -151,6 +153,12 @@ public class MarkdownViewerCopyAsMarkdownTests
         using var f = Show("Alpha");
 
         Assert.Equal(string.Empty, f.Viewer.GetSelectedMarkdown());
+    }
+
+    [AvaloniaFact]
+    public void A_viewer_without_a_document_gives_nothing()
+    {
+        Assert.Equal(string.Empty, new MarkdownViewer().GetSelectedMarkdown());
     }
 
     [AvaloniaFact]
@@ -213,6 +221,16 @@ public class MarkdownViewerCopyAsMarkdownTests
         f.Select("ading", "Para");
 
         Assert.Equal("## ading\n\nPara", f.Viewer.GetSelectedMarkdown());
+    }
+
+    [AvaloniaFact]
+    public void A_whole_block_ending_with_a_one_character_line_is_copied_to_the_end_of_that_line()
+    {
+        using var f = Show("Title\n=\n\nSome text");
+
+        f.Select("Title", "Some");
+
+        Assert.Equal("Title\n=\n\nSome", f.Viewer.GetSelectedMarkdown());
     }
 
     [AvaloniaFact]
@@ -460,6 +478,263 @@ public class MarkdownViewerCopyAsMarkdownTests
         Assert.Equal("- [x] do\n\naft", f.Viewer.GetSelectedMarkdown());
     }
 
+    // ── Edges of the selection ────────────────────────────────────────────────
+
+    /// <summary>Selects from the start of entry <paramref name="first"/> to the end of entry <paramref name="last"/>.</summary>
+    private static void SelectEntries(Fixture f, int first, int last) =>
+        f.Layer.SetSelectionForTest(f.Layer.Entries[first].AbsStart, f.Layer.Entries[last].AbsEnd);
+
+    [AvaloniaFact]
+    public void A_selection_that_ends_where_a_heading_starts_leaves_the_heading_out()
+    {
+        using var f = Show("Alpha\n\n# Beta");
+
+        f.Select("Alpha\n");
+
+        Assert.Equal("Alpha", f.Viewer.GetSelectedMarkdown());
+    }
+
+    [AvaloniaFact]
+    public void A_selection_that_starts_where_a_heading_ends_leaves_the_heading_out()
+    {
+        using var f = Show("# Alpha\n\nBeta");
+
+        f.Select("\nBeta");
+
+        Assert.Equal("Beta", f.Viewer.GetSelectedMarkdown());
+    }
+
+    [AvaloniaFact]
+    public void A_selection_that_starts_at_an_empty_heading_keeps_it()
+    {
+        using var f = Show("Alpha\n\n#\n\nBeta");
+        Assert.Equal(0, f.Layer.Entries[1].PlainText.Length);
+
+        SelectEntries(f, 1, 2);
+
+        Assert.Equal("#\n\nBeta", f.Viewer.GetSelectedMarkdown());
+    }
+
+    [AvaloniaFact]
+    public void A_list_whose_marker_alone_is_selected_adds_nothing()
+    {
+        using var f = Show("Alpha\n\n- item");
+        var marker = f.Layer.Entries[1];
+        Assert.True(marker.IsMarker);
+
+        f.Layer.SetSelectionForTest(0, marker.AbsEnd);
+        Assert.Equal("Alpha", f.Viewer.GetSelectedMarkdown());
+
+        SelectEntries(f, 1, 1);
+        Assert.Equal(string.Empty, f.Viewer.GetSelectedMarkdown());
+    }
+
+    [AvaloniaFact]
+    public void Inline_code_after_the_selection_is_left_out()
+    {
+        using var f = Show("Alpha `code`");
+
+        f.Select("Alpha");
+
+        Assert.Equal("Alpha", f.Viewer.GetSelectedMarkdown());
+    }
+
+    [AvaloniaFact]
+    public void A_hard_line_break_at_either_end_of_the_selection_is_kept_only_inside_it()
+    {
+        using var f = Show("One\\\nTwo");
+
+        f.Select("One");
+        Assert.Equal("One", f.Viewer.GetSelectedMarkdown());
+
+        f.Select("\nTwo");
+        Assert.Equal("\\\nTwo", f.Viewer.GetSelectedMarkdown());
+    }
+
+    [AvaloniaFact]
+    public void An_inline_image_at_either_end_of_the_selection_is_kept_only_inside_it()
+    {
+        using var f = Show("One ![alt](https://example.invalid/x.png) two");
+
+        f.Select("One ");
+        Assert.Equal("One ", f.Viewer.GetSelectedMarkdown());
+
+        f.Select("￼ two");
+        Assert.Equal("![alt](https://example.invalid/x.png) two", f.Viewer.GetSelectedMarkdown());
+    }
+
+    [AvaloniaFact]
+    public void A_footnote_reference_is_copied_as_its_text()
+    {
+        using var f = Show("Some text[^1] here\n\n[^1]: The note");
+
+        f.Select("text", "her");
+
+        Assert.Equal("text\\[1\\] her", f.Viewer.GetSelectedMarkdown());
+    }
+
+    [AvaloniaFact]
+    public void Angle_brackets_in_a_link_address_are_percent_encoded()
+    {
+        using var f = Show("See [d](<a\\<b\\>c>) now");
+
+        f.Select("See d");
+
+        Assert.Equal("See [d](<a%3Cb%3Ec>)", f.Viewer.GetSelectedMarkdown());
+    }
+
+    [AvaloniaFact]
+    public void A_block_control_in_a_quote_is_copied_as_its_copy_text_when_selected()
+    {
+        using var f = Show("> ***\n>\n> Quote text\n>\n> ***\n\nAfter", v => v.Extensions.Add(new CopyableBreakExtension()));
+
+        f.Select("ote text", "After");
+
+        Assert.Equal($"> ote text\n>\n> {CopyableBreakExtension.CopyText}\n\nAfter", f.Viewer.GetSelectedMarkdown());
+    }
+
+    [AvaloniaFact]
+    public void A_block_control_alone_in_a_list_item_is_copied_as_its_copy_text()
+    {
+        using var f = Show("- item\n\n  ***\n\n- next", v => v.Extensions.Add(new CopyableBreakExtension()));
+        var control = f.Layer.Entries.Single(e => e.TextBlock is null);
+
+        f.Layer.SetSelectionForTest(control.AbsStart, control.AbsEnd);
+
+        Assert.Equal(CopyableBreakExtension.CopyText, f.Viewer.GetSelectedMarkdown());
+    }
+
+    [AvaloniaFact]
+    public void Blocks_of_a_list_item_before_the_selection_add_nothing()
+    {
+        using var f = Show("- > [!NOTE]\n  > Note\n\n  ```\n  code\n  ```\n\n  | a |\n  | --- |\n  | b |\n\n  > Quote\n\n  Item text\n\nAfter",
+            v => v.UseAlertBlocks());
+
+        f.Select("tem text", "After");
+
+        Assert.Equal("- tem text\n\nAfter", f.Viewer.GetSelectedMarkdown());
+    }
+
+    [AvaloniaFact]
+    public void An_alert_of_an_unknown_kind_is_copied_as_a_note()
+    {
+        using var f = Show("> [!FOO]\n> Some text\n\nAfter", v => v.UseAlertBlocks());
+
+        f.Select("text", "Aft");
+
+        Assert.Equal("> [!NOTE]\n> text\n\nAft", f.Viewer.GetSelectedMarkdown());
+    }
+
+    [AvaloniaFact]
+    public void A_lettered_list_is_copied_as_a_bullet_list()
+    {
+        using var f = Show("a. one\nb. two\n\nAfter", v => v.Pipeline = new MarkdownPipelineBuilder().UseListExtras().Build());
+
+        f.Select("ne", "Aft");
+
+        Assert.Equal("- ne\n- two\n\nAft", f.Viewer.GetSelectedMarkdown());
+    }
+
+    [AvaloniaFact]
+    public void The_cells_of_a_row_before_the_selection_are_empty()
+    {
+        using var f = Show("| A | B |\n|---|---|\n| a1 | b1 |\n| a2 | b2 |\n\nafter");
+
+        f.Select("b1", "aft");
+
+        Assert.Equal("| A | B |\n| --- | --- |\n|  | b1 |\n| a2 | b2 |\n\naft", f.Viewer.GetSelectedMarkdown());
+    }
+
+    [AvaloniaFact]
+    public void A_pipe_in_a_header_written_for_a_selection_below_it_is_escaped()
+    {
+        using var f = Show("| a \\| b | c |\n|---|---|\n| x | y |\n\nafter");
+
+        f.Select("x", "aft");
+
+        Assert.Equal("| a \\| b | c |\n| --- | --- |\n| x | y |\n\naft", f.Viewer.GetSelectedMarkdown());
+    }
+
+    [AvaloniaFact]
+    public void A_row_with_fewer_cells_is_written_with_empty_ones()
+    {
+        using var f = Show("| A | B |\n|---|---|\n| a1 |\n| a2 | b2 |\n\nafter");
+
+        f.Select("1", "aft");
+
+        Assert.Equal("| A | B |\n| --- | --- |\n| 1 |  |\n| a2 | b2 |\n\naft", f.Viewer.GetSelectedMarkdown());
+    }
+
+    private static Fixture ShowGridTable(string table) =>
+        Show($"{table}\n\nafter", v => v.Pipeline = new MarkdownPipelineBuilder().UseSupportedExtensions().Build());
+
+    // A grid table whose second cell holds two paragraphs, "one" and "two", copied as "one two".
+    private const string TwoParagraphCell = "+-----+-----+\n| A   | B   |\n+=====+=====+\n| x   | one |\n|     |     |\n|     | two |\n+-----+-----+";
+
+    [AvaloniaTheory]
+    [InlineData("ne two", "aft", "| A | B |\n| --- | --- |\n|  | ne two |\n\naft")]
+    [InlineData("x", "one tw", "| A | B |\n| --- | --- |\n| x | one tw |")]
+    [InlineData("two", "aft", "| A | B |\n| --- | --- |\n|  | two |\n\naft")]
+    [InlineData(" two", "aft", "| A | B |\n| --- | --- |\n|  |  two |\n\naft")]
+    public void The_paragraphs_of_a_grid_table_cell_are_joined_with_a_space(string from, string to, string expected)
+    {
+        using var f = ShowGridTable(TwoParagraphCell);
+
+        f.Select(from, to);
+
+        Assert.Equal(expected, f.Viewer.GetSelectedMarkdown());
+    }
+
+    [AvaloniaFact]
+    public void A_selection_that_ends_before_the_second_paragraph_of_a_cell_has_no_space_after_the_first()
+    {
+        using var f = ShowGridTable(TwoParagraphCell);
+
+        f.Select("x", "one");
+
+        Assert.Equal("| A | B |\n| --- | --- |\n| x | one |", f.Viewer.GetSelectedMarkdown());
+    }
+
+    [AvaloniaFact]
+    public void A_list_in_a_grid_table_cell_is_copied_as_its_text()
+    {
+        using var f = ShowGridTable("+-------+-----+\n| A     | B   |\n+=======+=====+\n| - one | x   |\n| - two |     |\n+-------+-----+");
+
+        f.Select("ne two", "aft");
+
+        Assert.Equal("| A | B |\n| --- | --- |\n| ne two | x |\n\naft", f.Viewer.GetSelectedMarkdown());
+    }
+
+    [AvaloniaFact]
+    public void A_cell_that_spans_two_columns_is_followed_by_an_empty_one()
+    {
+        using var f = ShowGridTable("+-----+-----+\n| A   | B   |\n+=====+=====+\n| wide      |\n+-----+-----+\n| c   | d   |\n+-----+-----+");
+
+        f.Select("ide", "aft");
+
+        Assert.Equal("| A | B |\n| --- | --- |\n| ide |  |\n| c | d |\n\naft", f.Viewer.GetSelectedMarkdown());
+    }
+
+    [AvaloniaFact]
+    public void A_line_break_in_a_grid_table_cell_is_copied_as_a_space()
+    {
+        using var f = ShowGridTable("+-----+-----+\n| A   | B   |\n+=====+=====+\n| one | x   |\n| two |     |\n+-----+-----+");
+
+        f.Select("ne", "aft");
+
+        Assert.Equal("| A | B |\n| --- | --- |\n| ne two | x |\n\naft", f.Viewer.GetSelectedMarkdown());
+    }
+
+    [AvaloniaFact]
+    public void An_empty_header_cell_written_for_a_selection_below_it_stays_empty()
+    {
+        using var f = ShowGridTable("+---+---+\n|   | B |\n+===+===+\n| x | y |\n+---+---+");
+
+        f.Select("x", "aft");
+
+        Assert.Equal("|  | B |\n| --- | --- |\n| x | y |\n\naft", f.Viewer.GetSelectedMarkdown());
+    }
+
     [AvaloniaFact]
     public void A_quote_of_a_list_item_before_the_selection_adds_nothing()
     {
@@ -567,6 +842,37 @@ public class MarkdownViewerCopyAsMarkdownTests
 
         Assert.Contains("href=\"https://example.com/repo/docs/guide.md\"", eventHtml);
         Assert.Contains("href=\"#top\"", eventHtml);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Relative_addresses_in_the_html_are_resolved_against_the_source_unless_a_base_uri_is_set(bool baseUri)
+    {
+        var folder = Directory.CreateTempSubdirectory();
+        try
+        {
+            var path = Path.Combine(folder.FullName, "doc.md");
+            await File.WriteAllTextAsync(path, "[guide](docs/guide.md)");
+            using var f = Show("", v =>
+            {
+                if (baseUri) v.BaseUri = new Uri("https://example.com/repo/");
+                v.Source = new Uri(path);
+            });
+            await AsyncTestHelpers.WaitUntilAsync(() => f.Viewer.Content is not null);
+            string? eventHtml = null;
+            f.Viewer.CopyingToClipboard += (_, e) => eventHtml = e.Html;
+            f.Viewer.SelectAll();
+
+            await f.Viewer.CopyToClipboardAsync();
+
+            var expected = baseUri ? "https://example.com/repo/docs/guide.md" : new Uri(Path.Combine(folder.FullName, "docs", "guide.md")).AbsoluteUri;
+            Assert.Contains($"href=\"{expected}\"", eventHtml);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
     }
 
     [AvaloniaFact]

@@ -224,6 +224,22 @@ public class MarkdownViewerContextMenuTests
         Assert.True(f.Viewer.HasSelection);
     }
 
+    [AvaloniaTheory]
+    [InlineData(2)]
+    [InlineData(5)]
+    public void Right_clicking_at_either_end_of_the_selection_keeps_it(int index)
+    {
+        using var f = Show(LinkParagraph);
+        var layer = Assert.IsType<DocumentSelectionLayer>(Assert.IsType<Grid>(f.Viewer.Content).Children[1]);
+        layer.SetSelectionForTest(2, 5);
+        var point = At(f.Window, f.Blocks[0], index);
+        Assert.Equal(index, layer.HitTestOffset(f.Window.TranslatePoint(point, layer)!.Value));
+
+        RightClick(f.Window, point);
+
+        Assert.True(f.Viewer.HasSelection);
+    }
+
     [AvaloniaFact]
     public void Right_clicking_text_outside_the_selection_clears_it()
     {

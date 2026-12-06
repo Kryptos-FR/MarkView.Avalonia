@@ -111,6 +111,7 @@ public partial class MarkdownViewer
         var flyout = new MenuFlyout { Items = { copy, copyAsMarkdown, copyLink, copyHeadingLink, copyTable, copyTableAsMarkdown, saveImage, selectAll } };
         flyout.Opening += (_, _) =>
         {
+            // Stryker disable once String : the Fluent theme the tests run with has this text, the same
             copy.Header = Text("StringTextFlyoutCopyText", "Copy");
             copyAsMarkdown.Header = Text("MarkdownStringCopyAsMarkdown", "Copy as Markdown");
             copyLink.Header = Text("MarkdownStringCopyLink", "Copy link");
@@ -121,6 +122,7 @@ public partial class MarkdownViewer
             selectAll.Header = Text("MarkdownStringSelectAll", "Select all");
 
             var hotkeys = Application.Current?.PlatformSettings?.HotkeyConfiguration;
+            // Stryker disable once Linq : every platform the tests run on has a copy gesture
             copy.InputGesture = hotkeys?.Copy.FirstOrDefault();
             selectAll.InputGesture = hotkeys?.SelectAll.FirstOrDefault();
 

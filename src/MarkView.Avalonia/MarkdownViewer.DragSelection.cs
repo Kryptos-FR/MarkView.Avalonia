@@ -39,6 +39,7 @@ public partial class MarkdownViewer
         }
         _selectionAutoScroll ??= new SelectionAutoScroll(scrollViewer);
         var topLevel = TopLevel.GetTopLevel(this);
+        // Stryker disable once Conditional : a viewer out of a window gets no pointer events
         _selectionAutoScroll.Update(e.GetPosition(scrollViewer),
             RequestAnimationFrame ?? (topLevel is null ? null : topLevel.RequestAnimationFrame));
         ExtendDragSelection();
@@ -72,6 +73,7 @@ public partial class MarkdownViewer
     {
         _tabStart = null;
         if (!e.Properties.IsLeftButtonPressed || _selectionLayer is null) return;
+        // Stryker disable once Statement : Avalonia's focus manager focuses the viewer on a mouse press as well
         Focus();
         _isDragging = false;
         _pressClickCount = e.ClickCount;
@@ -98,6 +100,7 @@ public partial class MarkdownViewer
         var position = e.GetPosition(layer);
         if (!layer.OnPointerPressedBesideText(position, e.ClickCount)) return;
         _tabStart = null;
+        // Stryker disable once Statement : Avalonia's focus manager focuses the viewer on a mouse press as well
         Focus();
         _isDragging = false;
         _pressClickCount = e.ClickCount;
@@ -108,6 +111,7 @@ public partial class MarkdownViewer
 
     private void OnContentPointerMoved(object? sender, PointerEventArgs e)
     {
+        // Stryker disable once Statement : the document's grid comes with its layer, and what follows checks it too
         if (_selectionLayer is null) return;
         var pos = e.GetPosition(_selectionLayer);
 
@@ -139,8 +143,11 @@ public partial class MarkdownViewer
     {
         if (_isDragging)
         {
+            // Stryker disable Statement : releasing the capture ends the drag (OnContentPointerCaptureLost), and Avalonia
+            // releases it on a release anyway
             EndDrag();
             e.Pointer.Capture(null);
+            // Stryker restore Statement
             return;
         }
 
@@ -158,6 +165,7 @@ public partial class MarkdownViewer
 
     private void EndDrag()
     {
+        // Stryker disable once Boolean : every press clears it before it is read again
         _isDragging = false;
         _selectionAutoScroll?.Stop();
         _selectionAutoScroll = null;
