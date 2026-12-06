@@ -14,17 +14,19 @@ internal sealed partial class HtmlTag
 {
     /// <summary>
     /// A start or end tag; quoted attribute values are consumed whole, so a <c>&gt;</c> inside one does not
-    /// end the tag.
+    /// end the tag. An attribute name has no <c>&lt;</c>, as in CommonMark's raw HTML: a start that is not a tag
+    /// then fails at the next <c>&lt;</c>, rather than taking the rest of the text as attributes before it does,
+    /// which made text full of unclosed tags take time that grows with the square of its length.
     /// </summary>
     internal const string Pattern =
-        @"<(?<end>/)?(?<name>[a-zA-Z][a-zA-Z0-9-]*)(?<attributes>(?:\s+[^\s""'>/=]+(?:\s*=\s*(?:""[^""]*""|'[^']*'|[^\s""'=<>`]+))?)*)\s*(?<self>/)?>";
+        @"<(?<end>/)?(?<name>[a-zA-Z][a-zA-Z0-9-]*)(?<attributes>(?:\s+[^\s""'<>/=]+(?:\s*=\s*(?:""[^""]*""|'[^']*'|[^\s""'=<>`]+))?)*)\s*(?<self>/)?>";
 
     private static readonly string[] AllowedAttributes = ["href", "src", "alt", "title", "width", "height", "align", "dir", "srcset", "media"];
 
     [GeneratedRegex("^" + Pattern + "$", RegexOptions.CultureInvariant)]
     private static partial Regex TagRegex();
 
-    [GeneratedRegex(@"(?<name>[^\s""'>/=]+)(?:\s*=\s*(?:""(?<value>[^""]*)""|'(?<value>[^']*)'|(?<value>[^\s""'=<>`]+)))?", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"(?<name>[^\s""'<>/=]+)(?:\s*=\s*(?:""(?<value>[^""]*)""|'(?<value>[^']*)'|(?<value>[^\s""'=<>`]+)))?", RegexOptions.CultureInvariant)]
     private static partial Regex AttributeRegex();
 
     private readonly Dictionary<string, string> _attributes;
