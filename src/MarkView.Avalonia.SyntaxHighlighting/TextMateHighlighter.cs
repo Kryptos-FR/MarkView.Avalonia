@@ -78,8 +78,12 @@ public sealed class TextMateHighlighter : ICodeHighlighter
     /// </summary>
     internal const int MaxTokenizedLineLength = 500;
 
-    /// <summary>The longest a line is tokenised for; a line that takes longer is shown in the block's plain colour.</summary>
-    internal static readonly TimeSpan LineTimeLimit = TimeSpan.FromMilliseconds(50);
+    /// <summary>
+    /// The longest a line is tokenised for; a line that takes longer is shown in the block's plain colour. It only stops a
+    /// grammar stuck on a short line: the first line of a language also pays for compiling its grammar's expressions,
+    /// which can take tens of milliseconds on a slow machine.
+    /// </summary>
+    internal static readonly TimeSpan LineTimeLimit = TimeSpan.FromSeconds(1);
 
     /// <summary>
     /// Splits <paramref name="line"/>, which starts in state <paramref name="start"/> (<c>null</c> for a first line),
