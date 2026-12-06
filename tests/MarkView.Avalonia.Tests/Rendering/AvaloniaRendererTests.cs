@@ -213,7 +213,6 @@ public class AvaloniaRendererTests
     [InlineData(null, " file://server/share/a.png", false)]
     [InlineData("file:///home/me/doc.md", @"\\server\share\a.png", false)]
     [InlineData("file://server/share/doc.md", @"\\server\share\a.png", true)]
-    [InlineData("https://example.com/doc.md", "/home/me/a.png", false)]
     [InlineData(null, "/home/me/a.png", true)]
     [InlineData(null, "HTTPS://example.com/a.png", true)]
     [InlineData(null, "relative.png", true)]
@@ -222,6 +221,15 @@ public class AvaloniaRendererTests
         var renderer = new AvaloniaRenderer { BaseUri = baseUri is null ? null : new Uri(baseUri) };
 
         Assert.Equal(allowed, renderer.MayLoadImage(url));
+    }
+
+    // On Linux and macOS, .NET reads a rooted path as a file URI; on Windows it is a relative address.
+    [AvaloniaFact]
+    public void A_rooted_path_is_refused_under_an_http_document_where_it_names_a_file()
+    {
+        var renderer = new AvaloniaRenderer { BaseUri = new Uri("https://example.com/doc.md") };
+
+        Assert.Equal(OperatingSystem.IsWindows(), renderer.MayLoadImage("/home/me/a.png"));
     }
 
     // ── What is recorded by source position ───────────────────────────────────
