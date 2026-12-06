@@ -207,6 +207,16 @@ public class AvaloniaRendererTests
     [InlineData("file://other/share/doc.md", "file://server/share/a.png", false)]
     [InlineData("avares://App/doc.md", "file://server/share/a.png", false)]
     [InlineData("https://example.com/doc.md", "file:relative.png", true)]
+    // .NET parses these as network shares too.
+    [InlineData(null, "//server/share/a.png", false)]
+    [InlineData(null, @"\\server\share\a.png", false)]
+    [InlineData(null, " file://server/share/a.png", false)]
+    [InlineData("file:///home/me/doc.md", @"\\server\share\a.png", false)]
+    [InlineData("file://server/share/doc.md", @"\\server\share\a.png", true)]
+    [InlineData("https://example.com/doc.md", "/home/me/a.png", false)]
+    [InlineData(null, "/home/me/a.png", true)]
+    [InlineData(null, "HTTPS://example.com/a.png", true)]
+    [InlineData(null, "relative.png", true)]
     public void A_file_image_is_read_only_from_the_document_machine(string? baseUri, string url, bool allowed)
     {
         var renderer = new AvaloniaRenderer { BaseUri = baseUri is null ? null : new Uri(baseUri) };

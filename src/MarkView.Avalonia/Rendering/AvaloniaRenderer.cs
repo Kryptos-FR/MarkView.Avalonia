@@ -58,12 +58,16 @@ public class AvaloniaRenderer : RendererBase
     /// from the document's own machine: never in a document from <c>http(s)://</c> (see <see cref="BaseUri"/>),
     /// and one on a network share (<c>file://server/share/...</c>) only in a document from that same server.
     /// Reading a share opens a connection that, on Windows, signs in with the user's credentials, so a
-    /// document from anywhere else could otherwise collect them.
+    /// document from anywhere else could otherwise collect them. Judged on the URL as parsed, as the image loaders
+    /// read it: .NET also takes <c>//server/share/a.png</c> and <c>\\server\share\a.png</c> for network shares.
     /// </summary>
     internal bool MayLoadImage(string url)
     {
-        if (!url.StartsWith("file:", StringComparison.OrdinalIgnoreCase)
-            || !Uri.TryCreate(url, UriKind.Absolute, out var image) || !image.IsFile)
+        // The usual addresses, data: URIs that can be megabytes long among them, need no parse.
+        if (url.StartsWith("http:", StringComparison.OrdinalIgnoreCase) || url.StartsWith("https:", StringComparison.OrdinalIgnoreCase)
+            || url.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
+            return true;
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var image) || !image.IsFile)
             return true;
         if (BaseUri is { Scheme: "http" or "https" })
             return false;
