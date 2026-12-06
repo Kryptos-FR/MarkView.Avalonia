@@ -207,11 +207,29 @@ public class AvaloniaRendererTests
     [InlineData("file://other/share/doc.md", "file://server/share/a.png", false)]
     [InlineData("avares://App/doc.md", "file://server/share/a.png", false)]
     [InlineData("https://example.com/doc.md", "file:relative.png", true)]
+    // .NET parses these as network shares too.
+    [InlineData(null, "//server/share/a.png", false)]
+    [InlineData(null, @"\\server\share\a.png", false)]
+    [InlineData(null, " file://server/share/a.png", false)]
+    [InlineData("file:///home/me/doc.md", @"\\server\share\a.png", false)]
+    [InlineData("file://server/share/doc.md", @"\\server\share\a.png", true)]
+    [InlineData(null, "/home/me/a.png", true)]
+    [InlineData(null, "HTTPS://example.com/a.png", true)]
+    [InlineData(null, "relative.png", true)]
     public void A_file_image_is_read_only_from_the_document_machine(string? baseUri, string url, bool allowed)
     {
         var renderer = new AvaloniaRenderer { BaseUri = baseUri is null ? null : new Uri(baseUri) };
 
         Assert.Equal(allowed, renderer.MayLoadImage(url));
+    }
+
+    // On Linux and macOS, .NET reads a rooted path as a file URI; on Windows it is a relative address.
+    [AvaloniaFact]
+    public void A_rooted_path_is_refused_under_an_http_document_where_it_names_a_file()
+    {
+        var renderer = new AvaloniaRenderer { BaseUri = new Uri("https://example.com/doc.md") };
+
+        Assert.Equal(OperatingSystem.IsWindows(), renderer.MayLoadImage("/home/me/a.png"));
     }
 
     // ── What is recorded by source position ───────────────────────────────────

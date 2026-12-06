@@ -258,6 +258,39 @@ public sealed class ImageFailureTests : IDisposable
         Assert.Empty(reads);
     }
 
+    [AvaloniaTheory]
+    [InlineData("![A secret](//server/share/a.png)")]
+    [InlineData("<img src=\"\\\\server\\share\\a.png\" alt=\"A secret\">")]
+    [InlineData("<img src=\"//server/share/a.png\" alt=\"A secret\">")]
+    public async Task A_network_share_image_written_without_file_shows_the_placeholder_without_being_read(string markdown)
+    {
+        // Without a base address, .NET reads both forms as file://server/share/a.png.
+        var reads = new List<string>();
+        var pipeline = new MarkdownPipelineBuilder().UseGitHubExtensions().Build();
+        var renderer = new AvaloniaRenderer();
+        renderer.ImageLoaders.Insert(0, new AnyLoader(reads));
+        pipeline.Setup(renderer);
+        renderer.Render(Markdown.Parse(markdown, pipeline));
+        using var f = new Fixture(new Window { Width = 600, Height = 400, Content = renderer.RootPanel }, renderer);
+        f.Window.Show();
+
+        await f.WaitForPlaceholderAsync();
+
+        Assert.Equal("A secret", MarkdownSelection.GetCopyText(f.Placeholder));
+        Assert.Empty(reads);
+    }
+
+    private sealed class AnyLoader(List<string> reads) : IImageLoader
+    {
+        public bool CanLoad(string url) => true;
+
+        public Task<IImage?> LoadAsync(string url, CancellationToken cancellationToken = default)
+        {
+            reads.Add(url);
+            return Task.FromResult<IImage?>(new FakeImage());
+        }
+    }
+
     private sealed class FileLoader(List<string> reads) : IImageLoader
     {
         public bool CanLoad(string url) => url.StartsWith("file:", StringComparison.Ordinal);
