@@ -132,7 +132,7 @@ MarkdownViewerDefaults.Extensions.AddSvg();   // every viewer
 
 A relative address is resolved against `BaseUri` first.
 
-An SVG shows only what it holds. Its references to anything else, such as an `<image>` or a `<use>` that points to a web address or a file, are dropped before it is drawn, since Svg.Skia would load them by itself, past [`UrlTransform`](displaying-documents.md#filtering-links-and-images), the resource resolver and the rules for `file://` images above. References inside the SVG (`#id`) and `data:` images still work, and an SVG `data:` image is treated the same way. Saving the image keeps the file as it was.
+An SVG shows only what it holds. Its references to anything else, such as an `<image>` or a `<use>` that points to a web address or a file, or a `url(…)` in a clip path, mask, filter or marker, are not loaded, since Svg.Skia would load them by itself, past [`UrlTransform`](displaying-documents.md#filtering-links-and-images), the resource resolver and the rules for `file://` images above. References inside the SVG (`#id`) and `data:` images still work. Saving the image keeps the file as it was.
 
 ## Mermaid diagrams
 

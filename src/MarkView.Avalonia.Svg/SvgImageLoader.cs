@@ -6,6 +6,11 @@ using System.Xml;
 using Avalonia.Media;
 using Avalonia.Svg.Skia;
 
+using Svg.Model;
+
+using SvgDocumentLoadOptions = Svg.SvgDocumentLoadOptions;
+using SvgExternalResourcePolicy = Svg.SvgExternalResourcePolicy;
+
 using MarkView.Avalonia.Extensions;
 using MarkView.Avalonia.Rendering;
 
@@ -83,13 +88,20 @@ public sealed class SvgImageLoader : IImageLoader
             throw;
         }
         // Stryker disable once Block : removing the body leaves an empty catch, and Stryker substitutes the default return value (null) for the missing return, which is exactly what the body returns
-        catch (Exception e) when (e is HttpRequestException or IOException or XmlException or InvalidDataException) { return null; }
+        catch (Exception e) when (e is HttpRequestException or IOException or XmlException) { return null; }
     }
 
-    // Only what the SVG holds itself: Svg.Skia would otherwise load the targets of its references by itself.
+    // Only what the SVG holds itself. Svg.Skia otherwise loads the targets of its references by itself (an
+    // <image> or a <use> href, a url() in a clip-path, mask, filter or marker, in an attribute or in CSS), from
+    // http(s) or a file, past the viewer's UrlTransform, its resource resolver and the document's rules for file:
+    // images. The policy is the document's own: Svg.Skia's static switches would change every SVG the application loads.
     private static SvgSource Load(byte[] svg)
     {
-        using var contained = new MemoryStream(SvgReferences.Contain(svg));
-        return SvgSource.LoadFromStream(contained);
+        using var stream = new MemoryStream(svg);
+        return SvgSource.LoadFromStream(stream, SelfContained());
     }
+
+    /// <summary>Svg.Skia parameters that keep an SVG from loading anything but itself and <c>data:</c> URLs.</summary>
+    private static SvgParameters SelfContained() =>
+        new(null, null, null, new SvgDocumentLoadOptions { ExternalResources = SvgExternalResourcePolicy.SameDocumentAndDataOnly });
 }
