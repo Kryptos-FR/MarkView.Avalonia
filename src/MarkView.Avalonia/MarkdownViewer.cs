@@ -519,6 +519,7 @@ public partial class MarkdownViewer : ContentControl
     static MarkdownViewer()
     {
         // Font sizes only scale on values set after the coercion is registered, so before any document exists.
+        // Stryker disable once Statement : registered once per process, so a test can't see a viewer built before it
         TextScaling.Register();
         MarkdownProperty.Changed.AddClassHandler<MarkdownViewer>((x, _) => x.OnMarkdownChanged());
         PipelineProperty.Changed.AddClassHandler<MarkdownViewer>((x, _) => x.RenderMarkdown());

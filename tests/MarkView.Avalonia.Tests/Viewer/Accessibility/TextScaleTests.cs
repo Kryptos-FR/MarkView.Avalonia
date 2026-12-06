@@ -212,6 +212,38 @@ public sealed class TextScaleTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void A_viewer_added_back_takes_the_system_text_scale_set_while_it_was_removed()
+    {
+        using var f = Show();
+        f.Window.Content = null;
+        SystemTextScale.Factor = 2;
+
+        f.Window.Content = f.Viewer;
+
+        Assert.Equal(2, f.Viewer.EffectiveTextScale);
+        Assert.Equal(56, f.Heading.FontSize);
+    }
+
+    [AvaloniaFact]
+    public void Activating_its_former_window_does_not_make_a_removed_viewer_read_the_system_text_scale()
+    {
+        var reads = 0;
+        SystemTextScale.Detect = () =>
+        {
+            reads++;
+            return 1;
+        };
+        using var f = Show();
+        f.Window.Content = null;
+        reads = 0;
+
+        f.Window.Activate();
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(0, reads);
+    }
+
+    [AvaloniaFact]
     public void Activating_the_window_reads_the_system_text_scale_again()
     {
         var detected = 1.0;

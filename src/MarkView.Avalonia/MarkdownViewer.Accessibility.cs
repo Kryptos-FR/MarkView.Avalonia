@@ -195,6 +195,7 @@ public partial class MarkdownViewer : ICustomKeyboardNavigation
         SystemTextScale.Changed -= OnSystemTextScaleChanged;
         if (_activationWindow is not null)
             _activationWindow.Activated -= OnWindowActivated;
+        // Stryker disable once Statement : only drops the reference, which the next attach replaces before reading it
         _activationWindow = null;
         base.OnDetachedFromVisualTree(e);
     }

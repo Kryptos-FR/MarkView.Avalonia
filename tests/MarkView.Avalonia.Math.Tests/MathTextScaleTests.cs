@@ -20,11 +20,13 @@ public class MathTextScaleTests
             .Single(i => i.Classes.Contains(imageClass) || i.Parent is Border b && b.Classes.Contains(imageClass)).Source);
 
     [AvaloniaTheory]
-    [InlineData("Inline $x^2+y^2$ formula", "markdown-math-inline")]
-    [InlineData("$$\nx^2+y^2\n$$", "markdown-math-block")]
-    public void A_formula_is_drawn_again_at_the_scaled_size(string markdown, string imageClass)
+    [InlineData("Inline $x^2+y^2$ formula", "markdown-math-inline", true)]
+    [InlineData("Inline $x^2+y^2$ formula", "markdown-math-inline", false)]
+    [InlineData("$$\nx^2+y^2\n$$", "markdown-math-block", true)]
+    [InlineData("$$\nx^2+y^2\n$$", "markdown-math-block", false)]
+    public void A_formula_is_drawn_again_at_the_scaled_size(string markdown, string imageClass, bool lazy)
     {
-        var viewer = new MarkdownViewer().UseMath();
+        var viewer = new MarkdownViewer { IsLazyRenderingEnabled = lazy }.UseMath();
         viewer.Markdown = markdown;
         var window = new Window { Content = viewer };
         window.Show();
