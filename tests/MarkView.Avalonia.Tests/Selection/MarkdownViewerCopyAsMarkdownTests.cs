@@ -461,6 +461,16 @@ public class MarkdownViewerCopyAsMarkdownTests
     }
 
     [AvaloniaFact]
+    public void A_quote_of_a_list_item_before_the_selection_adds_nothing()
+    {
+        using var f = Show("- > Quote\n\n  Item text\n\nAfter");
+
+        f.Select("tem text", "After");
+
+        Assert.Equal("- tem text\n\nAfter", f.Viewer.GetSelectedMarkdown());
+    }
+
+    [AvaloniaFact]
     public void While_streaming_everything_selected_is_the_text_so_far()
     {
         using var f = Show("");
