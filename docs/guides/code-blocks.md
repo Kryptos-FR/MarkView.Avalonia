@@ -68,6 +68,7 @@ Any `ThemeName` of `TextMateSharp.Grammars` can be used for either variant: `Dar
 - Each line is coloured once with both themes' colours, so switching between light and dark only recolours the existing text: the document is not rebuilt, and the scroll position is kept.
 - Viewers that use the same pair of themes share one highlighter, so the themes and grammars are loaded once however many viewers there are, such as one per chat message.
 - A language without a grammar shows as plain code.
+- A line longer than 500 characters, such as minified code, or one its grammar takes more than a second on, shows in the block's text colour, as editors do with long lines: a TextMate grammar's time grows with the square of a line's length, and it runs on the UI thread. The next line is coloured as if that line were not there.
 - With [lazy rendering](displaying-documents.md#lazy-rendering), a block is coloured when it is about to scroll into view.
 
 To use another highlighter, implement `ICodeHighlighter`; see [Custom extensions](custom-extensions.md#writing-a-custom-code-highlighter).
