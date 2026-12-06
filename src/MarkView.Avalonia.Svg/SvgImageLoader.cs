@@ -55,11 +55,7 @@ public sealed class SvgImageLoader : IImageLoader
             if (url.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
             {
                 bytes = DataUri.Decode(url);
-                source = await Task.Run(() =>
-                {
-                    using var ms = new MemoryStream(bytes);
-                    return SvgSource.LoadFromStream(ms);
-                }, cancellationToken);
+                source = await Task.Run(() => Load(bytes), cancellationToken);
             }
             else
             {
@@ -71,8 +67,7 @@ public sealed class SvgImageLoader : IImageLoader
                 using var buffer = new MemoryStream();
                 await responseStream.CopyToAsync(buffer, cancellationToken);
                 bytes = buffer.ToArray();
-                buffer.Position = 0;
-                source = await Task.Run(() => SvgSource.LoadFromStream(buffer), cancellationToken);
+                source = await Task.Run(() => Load(bytes), cancellationToken);
             }
 
             // SvgImage is an AvaloniaObject — must be created on the UI thread.
@@ -88,6 +83,13 @@ public sealed class SvgImageLoader : IImageLoader
             throw;
         }
         // Stryker disable once Block : removing the body leaves an empty catch, and Stryker substitutes the default return value (null) for the missing return, which is exactly what the body returns
-        catch (Exception e) when (e is HttpRequestException or IOException or XmlException) { return null; }
+        catch (Exception e) when (e is HttpRequestException or IOException or XmlException or InvalidDataException) { return null; }
+    }
+
+    // Only what the SVG holds itself: Svg.Skia would otherwise load the targets of its references by itself.
+    private static SvgSource Load(byte[] svg)
+    {
+        using var contained = new MemoryStream(SvgReferences.Contain(svg));
+        return SvgSource.LoadFromStream(contained);
     }
 }
