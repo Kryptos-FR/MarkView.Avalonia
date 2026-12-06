@@ -42,7 +42,10 @@ internal sealed class BitmapImageLoader : IImageLoader
             {
                 return await Task.Run(() =>
                 {
-                    using var ms = new MemoryStream(DataUri.Decode(url));
+                    var bytes = DataUri.Decode(url);
+                    if (IsTooLarge(ImageDimensions.PixelCount(bytes)))
+                        return null;
+                    using var ms = new MemoryStream(bytes);
                     return new Bitmap(ms);
                 }, cancellationToken).ConfigureAwait(false);
             }
@@ -56,11 +59,11 @@ internal sealed class BitmapImageLoader : IImageLoader
             return await Task.Run(async () =>
             {
                 if (stream.CanSeek)
-                    return new Bitmap(stream);
+                    return Decode(stream);
                 using var buffer = new MemoryStream();
                 await stream.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
                 buffer.Position = 0;
-                return new Bitmap(buffer);
+                return Decode(buffer);
             }, cancellationToken).ConfigureAwait(false);
         }
         // Stryker restore Boolean
@@ -68,4 +71,11 @@ internal sealed class BitmapImageLoader : IImageLoader
         // Stryker disable once Block : removing the body leaves an empty catch, and Stryker substitutes the default return value (null) for the missing return, which is exactly what the body returns
         catch (Exception e) when (e is HttpRequestException or IOException) { return null; }
     }
+
+    // The header is read before decoding: a small file can claim a size whose pixels would not fit in memory.
+    private static IImage? Decode(Stream stream) =>
+        IsTooLarge(ImageDimensions.PixelCount(stream)) ? null : new Bitmap(stream);
+
+    // A format the header reader does not know is left to the decoder.
+    private static bool IsTooLarge(long? pixels) => pixels > MarkdownViewerDefaults.MaxImagePixels;
 }

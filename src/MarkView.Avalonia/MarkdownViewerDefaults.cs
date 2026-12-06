@@ -81,6 +81,28 @@ public static class MarkdownViewerDefaults
     }
 
     /// <summary>
+    /// The most pixels (width times height) a bitmap image may have for a <see cref="MarkdownViewer"/> to
+    /// decode it. A larger one shows the image failure placeholder, read from its header before any pixel is
+    /// decoded: a decoded bitmap takes 4 bytes per pixel, and a small file can claim a huge size (a 1.5 MB PNG
+    /// of a single colour decodes to 1.6 GB). Defaults to 67,108,864 (64 megapixels, e.g. 8192 by 8192),
+    /// which decodes to 256 MB. <see cref="long.MaxValue"/> removes the limit. Read at each image load.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">The value is not positive.</exception>
+    public static long MaxImagePixels
+    {
+        get => s_maxImagePixels;
+        set
+        {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(value);
+            s_maxImagePixels = value;
+        }
+    }
+
+    private static long s_maxImagePixels = DefaultMaxImagePixels;
+
+    internal const long DefaultMaxImagePixels = 64L * 1024 * 1024;
+
+    /// <summary>
     /// Removes every image from the cache sized by <see cref="ImageCacheSize"/>, e.g. after the images
     /// behind some URLs have changed. Images already shown stay; the next render loads them again.
     /// </summary>
