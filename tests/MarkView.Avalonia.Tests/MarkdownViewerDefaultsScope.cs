@@ -15,6 +15,7 @@ internal sealed class MarkdownViewerDefaultsScope : IDisposable
     private readonly MarkView.Avalonia.Extensions.IResourceResolver? _savedResourceResolver;
     private readonly MarkdownUrlTransform? _savedUrlTransform;
     private readonly string[] _savedLaunchableLinkSchemes;
+    private readonly long _savedMaxImagePixels;
 
     public MarkdownViewerDefaultsScope()
     {
@@ -23,6 +24,7 @@ internal sealed class MarkdownViewerDefaultsScope : IDisposable
         _savedResourceResolver = MarkdownViewerDefaults.ResourceResolver;
         _savedUrlTransform = MarkdownViewerDefaults.UrlTransform;
         _savedLaunchableLinkSchemes = [.. MarkdownViewerDefaults.LaunchableLinkSchemes];
+        _savedMaxImagePixels = MarkdownViewerDefaults.MaxImagePixels;
     }
 
     public void Dispose()
@@ -30,6 +32,7 @@ internal sealed class MarkdownViewerDefaultsScope : IDisposable
         MarkdownViewerDefaults.Pipeline = _savedPipeline;
         MarkdownViewerDefaults.ResourceResolver = _savedResourceResolver;
         MarkdownViewerDefaults.UrlTransform = _savedUrlTransform;
+        MarkdownViewerDefaults.MaxImagePixels = _savedMaxImagePixels;
         MarkdownViewerDefaults.LaunchableLinkSchemes.Clear();
         foreach (var scheme in _savedLaunchableLinkSchemes)
             MarkdownViewerDefaults.LaunchableLinkSchemes.Add(scheme);

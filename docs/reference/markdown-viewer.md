@@ -104,4 +104,5 @@ Static settings for every viewer of the application. See [Settings for every vie
 | `UrlTransform` | The URL transform of viewers without their own. |
 | `LaunchableLinkSchemes` | The schemes of the links a viewer opens with the platform's launcher when no handler did: `http`, `https` and `mailto` by default. See [Links the viewer opens](../guides/displaying-documents.md#links-the-viewer-opens). |
 | `ImageCacheSize` | Size of the shared image cache, in bytes (100 MB by default; 0 turns it off). See [Image cache](../guides/images.md#image-cache). |
+| `MaxImagePixels` | The most pixels (width times height) a bitmap image may claim in its header to be decoded: 64 megapixels by default; a larger one shows its placeholder. `long.MaxValue` removes the limit. See [Images](../guides/images.md). |
 | `ClearImageCache()` | Empties the image cache. |

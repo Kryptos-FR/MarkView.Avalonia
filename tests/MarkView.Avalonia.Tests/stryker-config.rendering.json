@@ -26,6 +26,7 @@
       "!**/Extensions/IMarkViewExtension.cs",
       "!**/Extensions/IResourceResolver.cs",
       "!**/Extensions/ImageCache.cs",
+      "!**/Extensions/ImageDimensions.cs",
       "!**/Extensions/SharedHttpClient.cs",
       "!**/HighContrastMode.cs",
       "!**/ImageResizeMode.cs",

@@ -181,6 +181,49 @@ public class BitmapImageLoaderTests
         Assert.Null(result);
     }
 
+    // LoadAsync — pixel budget (MarkdownViewerDefaults.MaxImagePixels), read from the header before decoding
+
+    [AvaloniaTheory]
+    [InlineData(8192u, 8193u)]
+    [InlineData(20_000u, 20_000u)]
+    public async Task LoadAsync_refuses_a_data_uri_image_larger_than_the_pixel_budget(uint width, uint height)
+    {
+        var uri = "data:image/png;base64," + Convert.ToBase64String(ImageDimensionsTests.Png(width, height));
+
+        Assert.Null(await _loader.LoadAsync(uri, TestContext.Current.CancellationToken));
+    }
+
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task LoadAsync_refuses_a_resolved_image_larger_than_the_pixel_budget(bool seekable)
+    {
+        var png = ImageDimensionsTests.Png(8192, 8193);
+        var resolver = new StreamResolver(() => seekable ? new MemoryStream(png) : new NonSeekableStream(new MemoryStream(png)));
+
+        Assert.Null(await _loader.LoadAsync("zip://manual/huge.png", resolver, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public void The_pixel_budget_is_64_megapixels_by_default_and_must_be_positive()
+    {
+        Assert.Equal(64L * 1024 * 1024, MarkdownViewerDefaults.MaxImagePixels);
+        Assert.Throws<ArgumentOutOfRangeException>(() => MarkdownViewerDefaults.MaxImagePixels = 0);
+        Assert.Throws<ArgumentOutOfRangeException>(() => MarkdownViewerDefaults.MaxImagePixels = -1);
+        Assert.Equal(64L * 1024 * 1024, MarkdownViewerDefaults.MaxImagePixels);
+    }
+
+    // The headless platform's bitmaps take any bytes, so a header alone shows what reaches the decoder.
+    [AvaloniaFact]
+    public async Task LoadAsync_decodes_an_image_exactly_at_the_pixel_budget()
+    {
+        var png = ImageDimensionsTests.Png(8192, 8192);
+
+        var result = await _loader.LoadAsync("zip://manual/large.png", new StreamResolver(() => new MemoryStream(png)), TestContext.Current.CancellationToken);
+
+        Assert.NotNull(result);
+    }
+
     // Helpers
 
     private sealed class StreamResolver(Func<Stream?> open) : IResourceResolver
