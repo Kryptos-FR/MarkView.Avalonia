@@ -3,8 +3,8 @@ name: PR Labels
 # Runs what a CI label asks for at the moment it is added, without restarting the whole CI.
 # Later pushes pick the label up in ci.yml.
 #
-# - `ci-full`: the AOT publish on Windows and macOS (CI already covers Ubuntu) and a full,
-#   non-incremental mutation run of every test project.
+# - `ci-full`: the AOT publishes (desktop and browser demos) on Windows and macOS (CI already
+#   covers Ubuntu) and a full, non-incremental mutation run of every test project.
 # - `ci-mutation-testing`: an incremental mutation run (Stryker's `--since` the pull request's
 #   own base) of every test project; the projects the pull request does not touch test no
 #   mutants. Later pushes run it from ci.yml, for the touched projects only. Nothing when the
@@ -32,9 +32,11 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-latest, macos-latest]
+        target: [desktop, browser]
     uses: ./.github/workflows/aot-publish.yml
     with:
       os: ${{ matrix.os }}
+      target: ${{ matrix.target }}
 
   # In a stack of pull requests, github.base_ref is the stack's base (main) for every pull
   # request in it, so diffing against it would mutate the whole stack below. The pull request's

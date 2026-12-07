@@ -30,7 +30,8 @@ jobs:
   # - mutation testing only runs when labelled `ci-mutation-testing` (drafts included) or
   #   `ci-full`. With `ci-mutation-testing` it only covers the packages the pull request touches,
   #   and within them only the code it changes (Stryker's `--since`); `ci-full` runs it in full;
-  # - the AOT publish runs on Ubuntu only, unless labelled `ci-full`.
+  # - the AOT publishes (the desktop demo with Native AOT, the browser demo with WebAssembly AOT)
+  #   run on Ubuntu only, unless labelled `ci-full`.
   # Pushes to main run everything, but mutation testing only covers the code changed since the
   # previous main commit (in full when that commit is not an ancestor, e.g. after a force push).
   # Manual runs run everything in full; releases skip mutation testing, which already ran on main.
@@ -205,9 +206,11 @@ jobs:
       fail-fast: false
       matrix:
         os: ${{ fromJSON(needs.changes.outputs.aot-os) }}
+        target: [desktop, browser]
     uses: ./.github/workflows/aot-publish.yml
     with:
       os: ${{ matrix.os }}
+      target: ${{ matrix.target }}
 
   mutation:
     needs: changes
