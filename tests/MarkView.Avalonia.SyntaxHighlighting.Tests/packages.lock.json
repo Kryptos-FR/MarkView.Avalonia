@@ -91,6 +91,11 @@
         "resolved": "12.2.1",
         "contentHash": "WhPe2SUMWr04Pn8DSalcrPbU7dUDEckoTA5tzrylL9rzj0Dn+gpVyD5t5jUqpcwn1f4mRtwlHzx1S1sg9+gTjQ=="
       },
+      "GregsEx": {
+        "type": "Transitive",
+        "resolved": "0.5.7",
+        "contentHash": "N9B3TvoU9cYT3KlF1vwhsXE8SDMCcOORtMDuXiGTbIMolfKGAFGQPpF+Z+x/Wq328zZgdxlIxR/NxMMOYzOuag=="
+      },
       "HarfBuzzSharp": {
         "type": "Transitive",
         "resolved": "8.3.1.3",
@@ -198,11 +203,6 @@
         "resolved": "0.11.6",
         "contentHash": "f33RkDtZO8VlGXCtmQIviOtxgnUdym9xx/b1p9h91CRGOsJFxCFOFK1FDbVt1OCf1aWwYejUFa2MOQyFWTFjbA=="
       },
-      "Onigwrap": {
-        "type": "Transitive",
-        "resolved": "1.0.11",
-        "contentHash": "5/WAxSYWfiiPzp1X13qqdqjFmYLKDD/U7Vh3WCkKxWG9BjqdrXnQE5fCKCFJX+xWvuYLTxwZIVWBwBWObViE8g=="
-      },
       "xunit.analyzers": {
         "type": "Transitive",
         "resolved": "1.27.0",
@@ -271,8 +271,8 @@
         "type": "Project",
         "dependencies": {
           "MarkView.Avalonia": "[1.0.0, )",
-          "TextMateSharp": "[2.0.5, )",
-          "TextMateSharp.Grammars": "[2.0.5, )"
+          "TextMateSharp": "[3.0.1, )",
+          "TextMateSharp.Grammars": "[3.0.1, )"
         }
       },
       "Avalonia": {
@@ -309,20 +309,20 @@
       },
       "TextMateSharp": {
         "type": "CentralTransitive",
-        "requested": "[2.0.5, )",
-        "resolved": "2.0.5",
-        "contentHash": "nzoxbQsoB1jNtZVTF+bwc4/hbC3L8RDvWkjvV00p5o0MzViyHYPFxWo3wUXIrpH00it6cEFw7h6hbT9jJX0aeg==",
+        "requested": "[3.0.1, )",
+        "resolved": "3.0.1",
+        "contentHash": "yCU42yr8gFhaGxuFVfd9LxP4YLa9PmZNtlg77E36vUJQ2FA90hG0ErAI6jS1m1ANdW6yNOPpR4ncXeYTkhdggg==",
         "dependencies": {
-          "Onigwrap": "1.0.11"
+          "GregsEx": "0.5.7"
         }
       },
       "TextMateSharp.Grammars": {
         "type": "CentralTransitive",
-        "requested": "[2.0.5, )",
-        "resolved": "2.0.5",
-        "contentHash": "s7YZZokJxVtKeWyU3xc11lDJwZpKZfRZt82+5YVALZr+R4bhhxd9o2yDqyywyAMQvYBMIug7IDcmGa/T/MUXbA==",
+        "requested": "[3.0.1, )",
+        "resolved": "3.0.1",
+        "contentHash": "8Ixt2Tun/nl97rrKqugxcnkHCaB9/4H9KZ5iXwsIgIYn7PO/gPh/F9A9LzhPziMLQdTNrKxw9Q5cum1mXnV3YQ==",
         "dependencies": {
-          "TextMateSharp": "2.0.5"
+          "TextMateSharp": "3.0.1"
         }
       }
     }
