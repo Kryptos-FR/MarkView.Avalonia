@@ -1,0 +1,9 @@
+<Project>
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" Condition="'' != $([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+  <PropertyGroup>
+    <!-- The samples restore without lock files. The browser demo takes Microsoft.NET.Sdk.WebAssembly.Pack
+         from the wasm-tools workload when it is installed, whose content hash differs from the nuget.org
+         copy, so a lock file written on one machine fails to restore (NU1403) on another. -->
+    <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+  </PropertyGroup>
+</Project>
