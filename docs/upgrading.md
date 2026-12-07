@@ -8,6 +8,20 @@ Each breaking release (see [Versioning](reference/versioning.md)) lists below th
 
 ## Upgrading to 12.5
 
+12.5.0 is a breaking release (see [Versioning](reference/versioning.md)). Update every MarkView package together with Avalonia, recompile, and check the changes below that apply to your application.
+
+### Avalonia 12.2.1 or later
+
+Every package of 12.5 needs Avalonia 12.2.1 or later (12.4 needed 12.1.4). Update the application's Avalonia packages (`Avalonia`, `Avalonia.Desktop`, `Avalonia.Browser`, `Avalonia.Themes.Fluent`…) to the same version as MarkView's.
+
+### Native assets in the browser
+
+A WebAssembly application that uses the SVG or Mermaid package must reference `HarfBuzzSharp.NativeAssets.WebAssembly` 14.4.0, the HarfBuzz version Svg.Skia now brings, and `SkiaSharp.NativeAssets.WebAssembly` 4.158.0; without them, the build fails to link with `undefined symbol: hb_…` errors. With `RunAOTCompilation`, the .NET 10 AOT compiler also crashes on that SkiaSharp version until a fix ships, and needs a trimmer setting. Both are described in [In the browser](packages.md#in-the-browser).
+
+### Text follows the system's text size
+
+Documents now follow the text size chosen in the operating system (`FollowSystemTextScale`, on by default): on Windows with Settings → Accessibility → Text size above 100%, or in a browser whose default font size is above 16px, a document's text is larger than in 12.4, and the layout around it may need more room. Set `FollowSystemTextScale="False"` on a viewer whose text must keep its designed size. See [Text size](guides/accessibility.md#text-size).
+
 ### Only `http`, `https` and `mailto` links open by themselves
 
 A clicked link that no `LinkClicked` handler handled used to be given to the platform's launcher whatever its scheme. The viewer now launches only the schemes in `MarkdownViewerDefaults.LaunchableLinkSchemes` (`http`, `https` and `mailto` by default), because the operating system can run a program for a `file:` link or an installer protocol. To open other links, handle `LinkClicked`, or add their scheme to the set when the documents are trusted. See [Links the viewer opens](guides/displaying-documents.md#links-the-viewer-opens).
@@ -19,6 +33,15 @@ A clicked link that no `LinkClicked` handler handled used to be given to the pla
 ### A `Source` that cannot be loaded keeps the current document
 
 Setting `Source` to an `avares://` asset that does not exist used to throw from the setter. Like a missing file or a failed download, it now leaves the current document on screen. Code that caught the exception to detect a missing asset should check for the asset itself, with `AssetLoader.Exists`.
+
+### New defaults to know
+
+These are not breaking, but change what a document shows:
+
+- A bitmap whose header claims more than `MarkdownViewerDefaults.MaxImagePixels` pixels (64 megapixels by default) shows its placeholder instead of being decoded. See [Images and diagrams](guides/images.md).
+- Images written `//server/share/…` or `\\server\share\…` follow the rule of `file://server/share/…` images (they load only in a document from that server), and absolute local paths don't load in a document from `http(s)://`.
+- An SVG image loads the images it references (`<image href>`) through the same rules as the document's images, and nothing else outside itself, such as a `<use>` of another file. See [SVG images](guides/images.md#svg-images).
+- In a code block, a line longer than 500 characters, or one its grammar takes more than a second on, shows in the block's text colour instead of being highlighted. See [Syntax highlighting](guides/code-blocks.md#syntax-highlighting).
 
 ## Upgrading to 12.4
 
