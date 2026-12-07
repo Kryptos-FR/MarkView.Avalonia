@@ -1,0 +1,14 @@
+<!--
+  SkiaSharp 4.157 and later mark its P/Invokes with [UnmanagedCallConv(CallConvs = ...)], and the
+  Mono AOT compiler of .NET 10 aborts on that attribute (sgen-alloc.c:409) when it compiles
+  SkiaSharp.dll to WebAssembly: https://github.com/dotnet/runtime/issues/138667. The trimmer
+  removes the attribute before the AOT compiler runs. Remove this file once .NET 10 or
+  SkiaSharp's WebAssembly package ships the fix (https://github.com/mono/SkiaSharp/issues/5840).
+-->
+<linker>
+  <assembly fullname="System.Private.CoreLib">
+    <type fullname="System.Runtime.InteropServices.UnmanagedCallConvAttribute">
+      <attribute internal="RemoveAttributeInstances" />
+    </type>
+  </assembly>
+</linker>

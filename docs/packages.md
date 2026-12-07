@@ -68,6 +68,14 @@ A WebAssembly application links SkiaSharp's and HarfBuzz's native libraries into
 
 Without the HarfBuzz one, the build fails to link, with `undefined symbol: hb_…` errors.
 
+With `RunAOTCompilation`, the .NET 10 WebAssembly AOT compiler crashes on SkiaSharp 4.157 and later, which the SVG and Mermaid packages need: the publish fails with `Precompiling failed for …/SkiaSharp.dll` and an assertion at `sgen-alloc.c:409` ([dotnet/runtime#138667](https://github.com/dotnet/runtime/issues/138667)). Until .NET 10 or SkiaSharp ships the fix, have the trimmer remove the attribute it crashes on, as the demo does: copy its [`ILLink.UnmanagedCallConv.xml`](https://github.com/Kryptos-FR/MarkView.Avalonia/blob/main/samples/MarkView.Avalonia.Demo.Browser/ILLink.UnmanagedCallConv.xml) next to the browser project and add to the project:
+
+```xml
+<PropertyGroup>
+  <_ExtraTrimmerArgs>$(_ExtraTrimmerArgs) --link-attributes "$(MSBuildThisFileDirectory)ILLink.UnmanagedCallConv.xml"</_ExtraTrimmerArgs>
+</PropertyGroup>
+```
+
 ## What each package does
 
 - [Code blocks](guides/code-blocks.md#syntax-highlighting): TextMate themes, and how colours follow the theme variant.
