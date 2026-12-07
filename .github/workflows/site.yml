@@ -10,9 +10,9 @@ name: Site
 #   takes documentation fixes cherry-picked from main between releases;
 # - on a manual run, from the branch or tag picked (a v* tag or docs/* branch builds that ref
 #   for its version; from any other ref, the run redeploys the versions as they are).
-# Pull requests that change docs/ only build their own docs, to catch a broken page; like
-# ci.yml, a draft skips it unless labelled `ci-run-on-draft` (from its next push), and it runs
-# when the draft is marked ready for review.
+# Pull requests are checked by site-check.yml: GitHub resolves the `@main` workflow below
+# whenever this file runs, even for a skipped job, so a pull request that adds or renames it
+# could not run this file.
 #
 # Every docs/<version> branch carries this same file: the deployment always runs site-deploy.yml
 # from main, so changing how the site is assembled only takes a change on main.
@@ -22,63 +22,18 @@ on:
   push:
     branches: ['docs/*']
   workflow_dispatch:
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
-    paths:
-      - 'docs/**'
-      - '.github/workflows/site.yml'
-      - '.github/workflows/site-deploy.yml'
-      - '.github/site/**'
 
 permissions:
   contents: read
 
 # One deployment at a time; a newer one waits rather than cancelling one in progress.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || 'pages' }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
-env:
-  LUNET_VERSION: 1.1.1
+  group: ${{ github.workflow }}-pages
+  cancel-in-progress: false
 
 jobs:
-  check:
-    if: >
-      github.event_name == 'pull_request'
-      && (!github.event.pull_request.draft
-          || contains(github.event.pull_request.labels.*.name, 'ci-run-on-draft'))
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: '10.x'
-
-      - name: Install Lunet
-        run: dotnet tool install --global lunet --version ${{ env.LUNET_VERSION }}
-
-      - name: Build the docs
-        working-directory: docs
-        run: lunet build
-
-      - name: Check the version switcher and the assembly
-        run: |
-          node --check .github/site/version-switcher.js
-          mkdir -p artifacts
-          tar -cf artifacts/site-1.1.tar -C docs/.lunet/build/www .
-          cp artifacts/site-1.1.tar artifacts/site-1.0.tar
-          MATRIX='{"include": [{"version": "1.1", "latest": true}, {"version": "1.0", "latest": false}]}' \
-            python3 .github/site/assemble.py artifacts site
-          test -f site/1.0/index.html
-          grep -q 'version-switcher.js' site/index.html
-          grep -q 'rel="canonical"' site/1.0/getting-started/index.html
-
   deploy:
-    if: >
-      (github.event_name == 'release' && !github.event.release.prerelease)
-      || github.event_name == 'push'
-      || github.event_name == 'workflow_dispatch'
+    if: github.event_name != 'release' || !github.event.release.prerelease
     permissions:
       contents: read
       pages: write
