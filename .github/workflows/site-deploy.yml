@@ -1,0 +1,161 @@
+name: Site deploy
+
+# Builds every documented version of the site and deploys them together to GitHub Pages:
+# - the latest version (the highest one) at the site root, its demo under /demo/;
+# - each older version under /<version>/ (e.g. /12.4/), its demo under /<version>/demo/.
+# A version is a docs/<major.minor> branch (cut from the release tag, taking the documentation
+# fixes cherry-picked from main), or the latest stable release tag until its docs branch exists;
+# on a release run, the released tag wins over a docs branch of the same version.
+#
+# site.yml calls this workflow from main (`@main`) on every ref, so the deployment logic lives in
+# one place: a docs/<version> branch only needs a site.yml that calls it, and an old copy of the
+# logic left on a branch can never deploy that branch's version alone over the others.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  LUNET_VERSION: 1.1.1
+  SITE_URL: https://kryptos-fr.github.io/MarkView.Avalonia
+  SITE_BASEPATH: /MarkView.Avalonia
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - id: plan
+        name: List the versions to build
+        env:
+          REF: ${{ github.ref }}
+          SHA: ${{ github.sha }}
+          REPOSITORY: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          set -euo pipefail
+          declare -A refs
+          # Every docs/<major.minor> branch is a version.
+          while read -r sha ref; do
+            version="${ref#refs/heads/docs/}"
+            if [[ "$version" =~ ^[0-9]+\.[0-9]+$ ]]; then refs[$version]="$sha"; fi
+          done < <(git ls-remote --heads "$REPOSITORY" 'refs/heads/docs/*')
+          # So is the latest stable release, until its docs branch is cut (a push to an older docs
+          # branch in between must not put that older version back at the root). Annotated tags
+          # are listed twice; the peeled entry (^{}) names the commit.
+          last_tag=$(git ls-remote --tags "$REPOSITORY" 'refs/tags/v*' \
+            | awk 'match($2, /^refs\/tags\/v[0-9]+\.[0-9]+\.[0-9]+(\^\{\})?$/) {
+                     tag = substr($2, 11); peeled = sub(/\^\{\}$/, "", tag)
+                     if (peeled || !(tag in sha)) sha[tag] = $1 }
+                   END { for (tag in sha) print tag, sha[tag] }' \
+            | sort -V | tail -n 1)
+          if [[ "$last_tag" =~ ^v([0-9]+\.[0-9]+)\.[0-9]+\ ([0-9a-f]+)$ && -z "${refs[${BASH_REMATCH[1]}]:-}" ]]; then
+            refs[${BASH_REMATCH[1]}]="${BASH_REMATCH[2]}"
+          fi
+          # The ref that triggered the run builds its own version from its own commit: a release
+          # tag v<major.minor.patch> (before its docs branch exists), or a docs branch just pushed.
+          if [[ "$REF" =~ ^refs/tags/v([0-9]+\.[0-9]+)\.[0-9]+$ || "$REF" =~ ^refs/heads/docs/([0-9]+\.[0-9]+)$ ]]; then
+            refs[${BASH_REMATCH[1]}]="$SHA"
+          fi
+          if [ ${#refs[@]} -eq 0 ]; then
+            echo "::error::No version to deploy: run from a v<major.minor.patch> tag or a docs/<major.minor> branch, or create one."
+            exit 1
+          fi
+          latest=$(printf '%s\n' "${!refs[@]}" | sort -V | tail -n 1)
+          matrix=$(for version in $(printf '%s\n' "${!refs[@]}" | sort -rV); do
+              jq -n --arg version "$version" --arg sha "${refs[$version]}" --argjson latest "$([ "$version" = "$latest" ] && echo true || echo false)" \
+                '{version: $version, sha: $sha, latest: $latest}'
+            done | jq -cs '{include: .}')
+          echo "Versions: $matrix"
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: plan
+    strategy:
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    name: build (${{ matrix.version }})
+    runs-on: ubuntu-latest
+    env:
+      # The latest version is served at the root, the others under /<version>/.
+      VERSION_PATH: ${{ !matrix.latest && format('/{0}', matrix.version) || '' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.sha }}
+          # The demo embeds its Hebrew and Arabic fonts, stored with Git LFS; without them it would
+          # ship the LFS pointer files and draw those letters as boxes.
+          lfs: true
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.x'
+
+      - name: Install Lunet
+        run: dotnet tool install --global lunet --version ${{ env.LUNET_VERSION }}
+
+      - name: Build the docs
+        working-directory: docs
+        # Older versions' config.scriban hard-codes the base path: replace it rather than rely on
+        # a variable that their config doesn't read.
+        run: |
+          sed -i "s|^site_project_basepath = .*|site_project_basepath = \"$SITE_BASEPATH$VERSION_PATH\"|" config.scriban
+          grep -q "^site_project_basepath = \"$SITE_BASEPATH$VERSION_PATH\"$" config.scriban
+          lunet build
+
+      - name: Install the WebAssembly workload
+        run: dotnet workload install wasm-tools
+
+      - name: Publish the browser demo
+        run: |
+          dotnet publish samples/MarkView.Avalonia.Demo.Browser --configuration Release --output publish/demo
+          mkdir -p docs/.lunet/build/www/demo
+          cp -r publish/demo/wwwroot/. docs/.lunet/build/www/demo/
+
+      - name: Archive the version
+        run: tar -cf site-${{ matrix.version }}.tar -C docs/.lunet/build/www .
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: site-${{ matrix.version }}
+          path: site-${{ matrix.version }}.tar
+          retention-days: 1
+
+  assemble:
+    needs: [plan, build]
+    runs-on: ubuntu-latest
+    steps:
+      # The assembly script and the version switcher live on main, like this workflow.
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository }}
+          ref: main
+          sparse-checkout: .github/site
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: site-*
+          path: artifacts
+          merge-multiple: true
+
+      - name: Assemble the versions
+        env:
+          MATRIX: ${{ needs.plan.outputs.matrix }}
+        run: python3 .github/site/assemble.py artifacts site
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+  deploy:
+    needs: assemble
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
