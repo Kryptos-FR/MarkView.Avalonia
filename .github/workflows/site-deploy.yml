@@ -138,10 +138,14 @@ jobs:
           path: artifacts
           merge-multiple: true
 
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.x'
+
       - name: Assemble the versions
         env:
           MATRIX: ${{ needs.plan.outputs.matrix }}
-        run: python3 .github/site/assemble.py artifacts site
+        run: dotnet run .github/site/assemble.cs -- artifacts site
 
       - uses: actions/upload-pages-artifact@v5
         with:

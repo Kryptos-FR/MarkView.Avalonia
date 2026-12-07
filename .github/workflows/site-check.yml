@@ -49,7 +49,7 @@ jobs:
           tar -cf artifacts/site-1.1.tar -C docs/.lunet/build/www .
           cp artifacts/site-1.1.tar artifacts/site-1.0.tar
           MATRIX='{"include": [{"version": "1.1", "latest": true}, {"version": "1.0", "latest": false}]}' \
-            python3 .github/site/assemble.py artifacts site
+            dotnet run .github/site/assemble.cs -- artifacts site
           test -f site/1.0/index.html
           grep -q 'version-switcher.js' site/index.html
           grep -q 'rel="canonical"' site/1.0/getting-started/index.html
