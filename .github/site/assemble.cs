@@ -20,7 +20,10 @@ using System.Text.RegularExpressions;
 
 var siteUrl = (Environment.GetEnvironmentVariable("SITE_URL") ?? "https://kryptos-fr.github.io/MarkView.Avalonia").TrimEnd('/');
 var siteBasePath = (Environment.GetEnvironmentVariable("SITE_BASEPATH") ?? "/MarkView.Avalonia").TrimEnd('/');
-var switcherSource = Path.Combine(Path.GetDirectoryName(ScriptPath())!, "version-switcher.js");
+// The folder of this file, which `dotnet run` gives file-based apps (a CallerFilePath would be
+// mapped to /_/ by the deterministic build of the repository's CI).
+var scriptFolder = AppContext.GetData("EntryPointFileDirectoryPath") as string ?? throw new InvalidOperationException("Run this file with `dotnet run`.");
+var switcherSource = Path.Combine(scriptFolder, "version-switcher.js");
 
 if (args.Length != 2)
 {
@@ -125,5 +128,3 @@ static string InsertInHead(string text, string tags)
     var index = text.IndexOf("</head>", StringComparison.OrdinalIgnoreCase);
     return index < 0 ? text : text.Insert(index, tags);
 }
-
-static string ScriptPath([System.Runtime.CompilerServices.CallerFilePath] string path = "") => path;
