@@ -6,7 +6,7 @@
   </PropertyGroup>
   <PropertyGroup>
     <AvaloniaVersion>12.2.1</AvaloniaVersion>
-    <SkiaSharpVersion>4.158.0</SkiaSharpVersion>
+    <SkiaSharpVersion>4.158.1</SkiaSharpVersion>
   </PropertyGroup>
   <ItemGroup>
     <!-- Core dependencies -->

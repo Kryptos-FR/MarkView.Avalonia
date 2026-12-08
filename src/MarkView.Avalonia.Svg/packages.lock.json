@@ -10,12 +10,12 @@
       },
       "SkiaSharp": {
         "type": "Direct",
-        "requested": "[4.158.0, )",
-        "resolved": "4.158.0",
-        "contentHash": "EcQW2hYO9N23HaU3JbuqLJOsowxt9uJBBTUvQK9hNvs+sJOz17IBE6gpd5L8R6RcbvalbuRtI4WslZSfS/edVQ==",
+        "requested": "[4.158.1, )",
+        "resolved": "4.158.1",
+        "contentHash": "GNwrkNrvgidKJMpfiVgFuDI8q2gaPNYjQ+yWax7sESRcvKc0SHoFk9ke0yUQrpXK4531Ufcg9iyKzB4qlhZaYQ==",
         "dependencies": {
-          "SkiaSharp.NativeAssets.Win32": "4.158.0",
-          "SkiaSharp.NativeAssets.macOS": "4.158.0"
+          "SkiaSharp.NativeAssets.Win32": "4.158.1",
+          "SkiaSharp.NativeAssets.macOS": "4.158.1"
         }
       },
       "Svg.Controls.Skia.Avalonia": {
@@ -91,13 +91,13 @@
       },
       "SkiaSharp.NativeAssets.macOS": {
         "type": "Transitive",
-        "resolved": "4.158.0",
-        "contentHash": "KldVRYCbwIQtAfUyGGKnkPeGYZohvRikZI0sHe9f4QxN0LtKqn70j4GB4diEVcfpO5/Tt3+H/aIqUCZ1wRgTdg=="
+        "resolved": "4.158.1",
+        "contentHash": "eYpxpzYV/EOOHExlwHU38nWPM27fhW5VgpxiBC/3gRUrPwG7+rQmjCfozT9iW3mWbMcVk4ZNfExpURpmcmxNpA=="
       },
       "SkiaSharp.NativeAssets.Win32": {
         "type": "Transitive",
-        "resolved": "4.158.0",
-        "contentHash": "7+7mqPOFD8oINjuVHS358PpOX2yERNnBZbQDFhPeHxEYLpOmMEaO+k7XzKdhPEUiPRZtLvf3RmG1xJRaAaEUZw=="
+        "resolved": "4.158.1",
+        "contentHash": "eIihvaOqbqdSiPgIVaYXKbRtrNJu/4YWXDaALDjU5rYrvLGXMW9pRiPUnIFAUp1IC2nl4yyFsVCxxE/+O4pIMw=="
       },
       "Svg.Animation": {
         "type": "Transitive",
@@ -179,13 +179,13 @@
       },
       "SkiaSharp.NativeAssets.Linux": {
         "type": "CentralTransitive",
-        "requested": "[4.158.0, )",
+        "requested": "[4.158.1, )",
         "resolved": "4.151.1",
         "contentHash": "4FM5fSV6W3nMOeawrxkgu3sf3uWUfQEizZ+ww6kcByf9XERiSbZftf5dyJxOUFDLcrtj9aslN2Jb7uZsO/lfWw=="
       },
       "SkiaSharp.NativeAssets.WebAssembly": {
         "type": "CentralTransitive",
-        "requested": "[4.158.0, )",
+        "requested": "[4.158.1, )",
         "resolved": "3.119.4",
         "contentHash": "S1HOxtBbD4bYDtA2e9WH5TX+lxqRrTPvKjrjttRhxnHNNu7YY8VFo/LeCP7tNqoTA6PV+8vsvNbmRUEC2ip8RQ=="
       }
