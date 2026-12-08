@@ -45,9 +45,9 @@
       },
       "SkiaSharp.NativeAssets.Linux": {
         "type": "Direct",
-        "requested": "[4.158.0, )",
-        "resolved": "4.158.0",
-        "contentHash": "kGYM3KRoaHV4YkK3WUBbfLce5bes0ySmwgRCDFYkb2l9tGC7qQUzaBhs/xjOsv9ndKSvhwFKw19t2k1SDFMNHg=="
+        "requested": "[4.158.1, )",
+        "resolved": "4.158.1",
+        "contentHash": "tl+yDA/OtseEJpkPtKSLvENbJ9xkGqgXN+ljLpS5s1yuvmmFJlK6zHIZW3N9aytJaPxNemwwi2dp3RNQ6Ai79Q=="
       },
       "xunit.v3.mtp-v2": {
         "type": "Direct",
