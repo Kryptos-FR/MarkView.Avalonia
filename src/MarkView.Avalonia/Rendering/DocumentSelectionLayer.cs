@@ -147,6 +147,12 @@ internal sealed class DocumentSelectionLayer : Control
 
     private void OnLayoutUpdated(object? sender, EventArgs e)
     {
+        InvalidateEntryBounds();
+    }
+
+    /// <summary>Invalidates cached text bounds after a descendant scroll changes without a layout pass on this layer.</summary>
+    internal void InvalidateEntryBounds()
+    {
         // Every cached bound becomes stale, to be computed again when next needed.
         LayoutCount++;
 

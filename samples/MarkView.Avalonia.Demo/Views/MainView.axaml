@@ -43,6 +43,7 @@
         <TabItem Header="Color Extension" />
         <TabItem Header="Right to Left" />
         <TabItem Header="README" />
+        <TabItem Header="Code blocks: scrolling" />
       </TabControl>
     </DockPanel>
 
@@ -220,6 +221,9 @@
               <MenuItem Header="Wrap long code lines" ToggleType="CheckBox"
                         IsChecked="{Binding #MarkdownView.WrapCodeBlockLines, Mode=TwoWay}"
                         ToolTip.Tip="Wrap code lines longer than their block" />
+              <MenuItem Header="Scroll long code lines horizontally" ToggleType="CheckBox"
+                        IsChecked="{Binding #MarkdownView.ScrollCodeBlocksHorizontally, Mode=TwoWay}"
+                        ToolTip.Tip="Scroll unwrapped code inside its block" />
               <MenuItem Header="Short code blocks" ToggleType="CheckBox"
                         IsChecked="{Binding IsCodeHeightLimited, Mode=TwoWay}"
                         ToolTip.Tip="Cap code blocks at 160 pixels; taller blocks scroll inside themselves" />

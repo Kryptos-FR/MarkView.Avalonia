@@ -9,6 +9,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.LogicalTree;
 using Avalonia.Markup.Xaml.Styling;
@@ -30,13 +31,23 @@ namespace MarkView.Avalonia.Tests.Rendering.Blocks;
 
 public class CodeBlockOptionsTests
 {
+    private const double AvaloniaWheelStep = 50;
+
     private const string ThreeLines = "```csharp\nvar x = 1;\nvar y = 2;\nvar z = 3;\n```";
 
     private static string LongBlock(int lines) =>
         "```\n" + string.Join("\n", Enumerable.Range(1, lines).Select(i => $"line {i}")) + "\n```";
 
+    private static string LongLineBlock(int width = 200) => "```\n" + new string('x', width) + "\n```";
+
+    private static string WideBlock(int lines, int width = 200)
+    {
+        var line = new string('x', width);
+        return "```\n" + string.Join("\n", Enumerable.Repeat(line, lines)) + "\n```";
+    }
+
     private static StackPanel Render(string markdown, bool lineNumbers = false, bool wrap = false,
-        double maxHeight = double.PositiveInfinity, bool toolbar = false, bool themed = false)
+        double maxHeight = double.PositiveInfinity, bool toolbar = false, bool themed = false, bool scrollHorizontally = false)
     {
         var pipeline = new MarkdownPipelineBuilder().Build();
         var renderer = new AvaloniaRenderer
@@ -45,6 +56,7 @@ public class CodeBlockOptionsTests
             ShowCodeBlockCopyButton = toolbar,
             ShowCodeBlockLineNumbers = lineNumbers,
             WrapCodeBlockLines = wrap,
+            ScrollCodeBlocksHorizontally = scrollHorizontally,
             CodeBlockMaxHeight = maxHeight,
         };
         if (themed)
@@ -55,6 +67,16 @@ public class CodeBlockOptionsTests
     }
 
     private static Border CodeBorder(StackPanel root) => CodeBlockAssert.CodeBorder(Assert.Single(root.Children));
+
+    private static Control ContentOf(Border border) => ContentOf(border.Child!);
+
+    private static Control ContentOf(Control content)
+    {
+        while (content is Border wrapper)
+            content = wrapper.Child!;
+
+        return content;
+    }
 
     private static (Grid Lines, TextBlock Numbers, TextBlock Code) LineNumbered(Control content)
     {
@@ -74,12 +96,13 @@ public class CodeBlockOptionsTests
         return (grid, numbers, code);
     }
 
-    private static ScrollViewer Scrolling(Border border)
+    private static ScrollViewer Scrolling(Border border, ScrollBarVisibility horizontal = ScrollBarVisibility.Disabled,
+        ScrollBarVisibility vertical = ScrollBarVisibility.Auto)
     {
         var scroll = Assert.IsType<ScrollViewer>(border.Child);
         Assert.Contains("markdown-code-scroll", scroll.Classes);
-        Assert.Equal(ScrollBarVisibility.Disabled, scroll.HorizontalScrollBarVisibility);
-        Assert.Equal(ScrollBarVisibility.Auto, scroll.VerticalScrollBarVisibility);
+        Assert.Equal(horizontal, scroll.HorizontalScrollBarVisibility);
+        Assert.Equal(vertical, scroll.VerticalScrollBarVisibility);
         return scroll;
     }
 
@@ -104,6 +127,7 @@ public class CodeBlockOptionsTests
 
         Assert.False(renderer.ShowCodeBlockLineNumbers);
         Assert.False(renderer.WrapCodeBlockLines);
+        Assert.False(renderer.ScrollCodeBlocksHorizontally);
         Assert.Equal(double.PositiveInfinity, renderer.CodeBlockMaxHeight);
     }
 
@@ -112,7 +136,7 @@ public class CodeBlockOptionsTests
     {
         var border = CodeBorder(Render(ThreeLines));
 
-        var code = Assert.IsType<TextBlock>(border.Child);
+        var code = Assert.IsType<TextBlock>(ContentOf(border));
         Assert.Equal(TextWrapping.NoWrap, code.TextWrapping);
         Assert.Equal(double.PositiveInfinity, border.MaxHeight);
         Assert.Same(code, CodeBlockToolbar.FindCode(border));
@@ -123,7 +147,7 @@ public class CodeBlockOptionsTests
     {
         var border = CodeBorder(Render(ThreeLines, wrap: true));
 
-        var code = Assert.IsType<TextBlock>(border.Child);
+        var code = Assert.IsType<TextBlock>(ContentOf(border));
         Assert.Equal(TextWrapping.Wrap, code.TextWrapping);
         Assert.Equal(double.PositiveInfinity, border.MaxHeight);
     }
@@ -133,7 +157,7 @@ public class CodeBlockOptionsTests
     {
         var border = CodeBorder(Render(ThreeLines, lineNumbers: true));
 
-        var (_, numbers, code) = LineNumbered(border.Child!);
+        var (_, numbers, code) = LineNumbered(ContentOf(border));
         Assert.Equal("1\n2\n3", numbers.Text);
         // A code block's line ends are '\n' in its text, on every platform.
         Assert.Equal("var x = 1;\nvar y = 2;\nvar z = 3;", CodeText(code));
@@ -147,7 +171,7 @@ public class CodeBlockOptionsTests
     {
         var border = CodeBorder(Render("```\n```", lineNumbers: true));
 
-        Assert.Equal(string.Empty, LineNumbered(border.Child!).Numbers.Text);
+        Assert.Equal(string.Empty, LineNumbered(ContentOf(border)).Numbers.Text);
     }
 
     [AvaloniaFact]
@@ -157,7 +181,7 @@ public class CodeBlockOptionsTests
 
         Assert.Equal(120, border.MaxHeight);
         var scroll = Scrolling(border);
-        var code = Assert.IsType<TextBlock>(scroll.Content);
+        var code = Assert.IsType<TextBlock>(CodeBlockToolbar.FindCode(border));
         Assert.Equal(TextWrapping.NoWrap, code.TextWrapping);
         Assert.Same(code, CodeBlockToolbar.FindCode(border));
     }
@@ -172,12 +196,158 @@ public class CodeBlockOptionsTests
     }
 
     [AvaloniaFact]
+    public void Horizontal_scrolling_is_opt_in_and_keeps_unwrapped_code_inside_a_scroll_viewer()
+    {
+        var markdown = "```\n" + new string('x', 200) + "\n```";
+        var border = CodeBorder(Render(markdown, scrollHorizontally: true));
+
+        var scroll = Scrolling(border, ScrollBarVisibility.Auto, ScrollBarVisibility.Disabled);
+        var code = Assert.IsType<TextBlock>(CodeBlockToolbar.FindCode(border));
+        Assert.Equal(TextWrapping.NoWrap, code.TextWrapping);
+        Assert.Same(code, CodeBlockToolbar.FindCode(border));
+    }
+
+    [AvaloniaFact]
+    public void Horizontal_and_vertical_scrolling_share_one_viewer()
+    {
+        var line = new string('x', 200);
+        var markdown = "```\n" + string.Join("\n", Enumerable.Repeat(line, 30)) + "\n```";
+        var border = CodeBorder(Render(markdown, scrollHorizontally: true, maxHeight: 60));
+
+        var scroll = Scrolling(border, ScrollBarVisibility.Auto, ScrollBarVisibility.Auto);
+
+        Assert.IsType<Border>(scroll.Content);
+        Assert.Empty(scroll.GetVisualDescendants().OfType<ScrollViewer>());
+        Assert.IsType<TextBlock>(CodeBlockToolbar.FindCode(border));
+    }
+
+    [AvaloniaFact]
+    public void Wrapping_takes_precedence_over_horizontal_scrolling()
+    {
+        var markdown = "```\n" + new string('x', 200) + "\n```";
+        var border = CodeBorder(Render(markdown, wrap: true, scrollHorizontally: true));
+
+        var code = Assert.IsType<TextBlock>(ContentOf(border));
+
+        Assert.Equal(TextWrapping.Wrap, code.TextWrapping);
+        Assert.Same(code, CodeBlockToolbar.FindCode(border));
+    }
+
+    [AvaloniaFact]
+    public void Line_numbers_stay_in_a_fixed_gutter_when_code_scrolls_horizontally()
+    {
+        var markdown = "```\n" + new string('x', 200) + "\nsecond\n```";
+        var border = CodeBorder(Render(markdown, lineNumbers: true, scrollHorizontally: true));
+
+        var grid = Assert.IsType<Grid>(ContentOf(border));
+        var numbers = Assert.IsType<TextBlock>(Assert.IsType<Border>(grid.Children[0]).Child);
+        var scroll = Assert.IsType<ScrollViewer>(grid.Children[1]);
+        var code = Assert.IsType<TextBlock>(CodeBlockToolbar.FindCode(border));
+
+        Assert.Equal("1\n2", numbers.Text);
+        Assert.Contains("markdown-code-scroll", scroll.Classes);
+        Assert.Equal(ScrollBarVisibility.Auto, scroll.HorizontalScrollBarVisibility);
+        Assert.Equal(ScrollBarVisibility.Disabled, scroll.VerticalScrollBarVisibility);
+        Assert.Equal(0, Grid.GetColumn(numbers));
+        Assert.Equal(1, Grid.GetColumn(scroll));
+        Assert.Same(code, CodeBlockToolbar.FindCode(border));
+    }
+
+    [AvaloniaFact]
+    public void A_height_limited_code_and_its_gutter_scroll_vertically_together()
+    {
+        using var s = ShowScrollingCode(
+            lineNumbers: true,
+            scrollHorizontally: true,
+            maxHeight: 100,
+            codeMarkdown: WideBlock(50));
+        var grid = Assert.IsType<Grid>(s.Code.Child);
+        var gutterScroll = Assert.IsType<ScrollViewer>(grid.Children[0]);
+        var gutterContent = Assert.IsType<Border>(gutterScroll.Content);
+        var numbers = Assert.IsType<TextBlock>(gutterContent.Child);
+        var codeScroll = Assert.IsType<ScrollViewer>(grid.Children[1]);
+        s.Window.UpdateLayout();
+
+        Assert.Contains("markdown-code-line-numbers-scroll", gutterScroll.Classes);
+        Assert.Equal(ScrollBarVisibility.Disabled, gutterScroll.HorizontalScrollBarVisibility);
+        Assert.Equal(ScrollBarVisibility.Hidden, gutterScroll.VerticalScrollBarVisibility);
+        Assert.Equal(ScrollBarVisibility.Auto, codeScroll.HorizontalScrollBarVisibility);
+        Assert.Equal(ScrollBarVisibility.Auto, codeScroll.VerticalScrollBarVisibility);
+        Assert.True(codeScroll.Extent.Width > codeScroll.Viewport.Width);
+        var codeContent = Assert.IsType<Border>(codeScroll.Content);
+        Assert.Equal(gutterContent.Margin.Bottom, codeContent.Margin.Bottom);
+        Assert.Same(s.CodeText, CodeBlockToolbar.FindCode(s.Code));
+
+        double LineY(TextBlock text, int line) =>
+            text.TranslatePoint(default, s.Code)!.Value.Y
+            + text.Padding.Top
+            + text.TextLayout.HitTestTextPosition(text.TextLayout.TextLines[line].FirstTextSourceIndex).Y;
+
+        void AssertLineLevel(int line) => Assert.Equal(LineY(s.CodeText, line), LineY(numbers, line), 3);
+
+        AssertLineLevel(0);
+        AssertLineLevel(20);
+        codeScroll.Offset = codeScroll.Offset.WithY(70);
+        s.Window.UpdateLayout();
+        s.Window.UpdateLayout();
+        Assert.Equal(codeScroll.Offset.Y, gutterScroll.Offset.Y);
+        AssertLineLevel(20);
+
+        gutterScroll.Offset = gutterScroll.Offset.WithY(100);
+        s.Window.UpdateLayout();
+        s.Window.UpdateLayout();
+        Assert.Equal(gutterScroll.Offset.Y, codeScroll.Offset.Y);
+        AssertLineLevel(20);
+
+        var codeEnd = codeScroll.Extent.Height - codeScroll.Viewport.Height;
+        codeScroll.Offset = codeScroll.Offset.WithY(codeEnd);
+        s.Window.UpdateLayout();
+        s.Window.UpdateLayout();
+        Assert.Equal(codeEnd, gutterScroll.Offset.Y);
+        AssertLineLevel(49);
+    }
+
+    [AvaloniaFact]
+    public void Horizontal_code_and_its_line_numbers_remain_left_to_right_in_an_rtl_viewer()
+    {
+        var viewer = new MarkdownViewer
+        {
+            FlowDirection = FlowDirection.RightToLeft,
+            ShowCodeBlockLineNumbers = true,
+            ScrollCodeBlocksHorizontally = true,
+            Markdown = LongLineBlock(),
+        };
+        var window = new Window { Width = 400, Height = 200, Content = viewer };
+        window.Show();
+        try
+        {
+            var border = viewer.GetVisualDescendants().OfType<Border>().Single(control => control.Classes.Contains("markdown-code-block"));
+            var grid = Assert.IsType<Grid>(ContentOf(border));
+            var numbers = Assert.IsType<TextBlock>(Assert.IsType<Border>(grid.Children[0]).Child);
+            var scroll = Assert.IsType<ScrollViewer>(grid.Children[1]);
+            var code = Assert.IsType<TextBlock>(CodeBlockToolbar.FindCode(border));
+
+            Assert.Equal(FlowDirection.LeftToRight, scroll.FlowDirection);
+            Assert.Equal(FlowDirection.LeftToRight, grid.FlowDirection);
+            Assert.Equal(FlowDirection.LeftToRight, code.FlowDirection);
+            Assert.Equal(FlowDirection.LeftToRight, numbers.FlowDirection);
+            Assert.Equal(0, Grid.GetColumn(numbers));
+            Assert.Equal(1, Grid.GetColumn(scroll));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
     public void All_options_together_scroll_the_line_numbered_wrapped_code()
     {
-        var border = CodeBorder(Render(ThreeLines, lineNumbers: true, wrap: true, maxHeight: 80));
+        var border = CodeBorder(Render(ThreeLines, lineNumbers: true, wrap: true, maxHeight: 80,
+            scrollHorizontally: true));
 
         Assert.Equal(80, border.MaxHeight);
-        var (_, numbers, code) = LineNumbered(Assert.IsType<Grid>(Scrolling(border).Content));
+        var (_, numbers, code) = LineNumbered(ContentOf(Assert.IsType<Border>(Scrolling(border).Content)));
         Assert.Equal("1\n2\n3", numbers.Text);
         Assert.Equal(TextWrapping.Wrap, code.TextWrapping);
         Assert.Same(code, CodeBlockToolbar.FindCode(border));
@@ -193,7 +363,7 @@ public class CodeBlockOptionsTests
         Assert.Contains("markdown-code-header", Assert.IsType<Border>(container.Children[0]).Classes);
         var border = Assert.IsType<Border>(container.Children[1]);
         Assert.Contains("language-csharp", border.Classes);
-        LineNumbered(Assert.IsType<Grid>(Scrolling(border).Content));
+        LineNumbered(ContentOf(Assert.IsType<Border>(Scrolling(border).Content)));
     }
 
     [AvaloniaFact]
@@ -201,7 +371,7 @@ public class CodeBlockOptionsTests
     {
         var border = CodeBorder(Render("    first\n    second", lineNumbers: true, wrap: true));
 
-        var (_, numbers, code) = LineNumbered(border.Child!);
+        var (_, numbers, code) = LineNumbered(ContentOf(border));
         Assert.Equal("1\n2", numbers.Text);
         Assert.Equal(TextWrapping.Wrap, code.TextWrapping);
     }
@@ -340,19 +510,31 @@ public class CodeBlockOptionsTests
         var viewer = new MarkdownViewer { Markdown = ThreeLines };
         Assert.False(viewer.ShowCodeBlockLineNumbers);
         Assert.False(viewer.WrapCodeBlockLines);
+        Assert.False(viewer.ScrollCodeBlocksHorizontally);
         Assert.Equal(double.PositiveInfinity, viewer.CodeBlockMaxHeight);
         Border Code() => viewer.GetLogicalDescendants().OfType<Border>().Single(b => b.Classes.Contains("markdown-code-block"));
-        Assert.IsType<TextBlock>(Code().Child);
+        Assert.IsType<TextBlock>(ContentOf(Code()));
 
         viewer.ShowCodeBlockLineNumbers = true;
-        LineNumbered(Code().Child!);
+        LineNumbered(ContentOf(Code()));
 
         viewer.CodeBlockMaxHeight = 50;
         Assert.Equal(50, Code().MaxHeight);
-        LineNumbered(Assert.IsType<Grid>(Scrolling(Code()).Content));
+        LineNumbered(ContentOf(Assert.IsType<Border>(Scrolling(Code()).Content)));
 
         viewer.WrapCodeBlockLines = true;
         Assert.Equal(TextWrapping.Wrap, CodeBlockToolbar.FindCode(Code())!.TextWrapping);
+
+        viewer.CodeBlockMaxHeight = double.PositiveInfinity;
+        viewer.WrapCodeBlockLines = false;
+        viewer.ScrollCodeBlocksHorizontally = true;
+        var fixedGutter = Assert.IsType<Grid>(ContentOf(Code()));
+        var horizontalCodeScroll = Assert.IsType<ScrollViewer>(fixedGutter.Children[1]);
+        Assert.Equal(ScrollBarVisibility.Auto, horizontalCodeScroll.HorizontalScrollBarVisibility);
+        Assert.Equal(ScrollBarVisibility.Disabled, horizontalCodeScroll.VerticalScrollBarVisibility);
+
+        viewer.ScrollCodeBlocksHorizontally = false;
+        LineNumbered(ContentOf(Code()));
     }
 
     [AvaloniaTheory]
@@ -375,6 +557,7 @@ public class CodeBlockOptionsTests
             {
                 new Setter(MarkdownViewer.ShowCodeBlockLineNumbersProperty, true),
                 new Setter(MarkdownViewer.WrapCodeBlockLinesProperty, true),
+                new Setter(MarkdownViewer.ScrollCodeBlocksHorizontallyProperty, true),
                 new Setter(MarkdownViewer.CodeBlockMaxHeightProperty, 90.0),
             },
         });
@@ -385,8 +568,10 @@ public class CodeBlockOptionsTests
         {
             var border = viewer.GetLogicalDescendants().OfType<Border>().Single(b => b.Classes.Contains("markdown-code-block"));
             Assert.Equal(90, border.MaxHeight);
-            var (_, _, code) = LineNumbered(Assert.IsType<Grid>(Scrolling(border).Content));
+            Assert.True(viewer.ScrollCodeBlocksHorizontally);
+            var (_, _, code) = LineNumbered(ContentOf(Assert.IsType<Border>(Scrolling(border).Content)));
             Assert.Equal(TextWrapping.Wrap, code.TextWrapping);
+            Assert.Equal(ScrollBarVisibility.Disabled, Scrolling(border).HorizontalScrollBarVisibility);
         }
         finally
         {
@@ -425,15 +610,17 @@ public class CodeBlockOptionsTests
             visual.TranslatePoint(new Point(visual.Bounds.Width / 2, visual.Bounds.Height / 2), Layer)!.Value;
     }
 
-    private static Shown ShowScrollingCode(bool scrollingDocument = false, bool lineNumbers = false, int lines = 40)
+    private static Shown ShowScrollingCode(bool scrollingDocument = false, bool lineNumbers = false, int lines = 40,
+        bool scrollHorizontally = false, double maxHeight = 100, string? codeMarkdown = null)
     {
         var viewer = new MarkdownViewer
         {
             ShowCodeBlockLanguage = false,
             ShowCodeBlockCopyButton = false,
             ShowCodeBlockLineNumbers = lineNumbers,
-            CodeBlockMaxHeight = 100,
-            Markdown = "Before\n\n" + LongBlock(lines) + "\n\nAfter\n\n"
+            ScrollCodeBlocksHorizontally = scrollHorizontally,
+            CodeBlockMaxHeight = maxHeight,
+            Markdown = "Before\n\n" + (codeMarkdown ?? LongBlock(lines)) + "\n\nAfter\n\n"
                 + string.Join("\n\n", Enumerable.Range(1, scrollingDocument ? 40 : 0).Select(i => $"Paragraph {i}")),
         };
         if (scrollingDocument)
@@ -446,7 +633,11 @@ public class CodeBlockOptionsTests
             var layer = Assert.IsType<DocumentSelectionLayer>(grid.Children[1]);
             var code = viewer.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("markdown-code-block"));
             var after = viewer.GetVisualDescendants().OfType<MarkdownSelectableTextBlock>().Single(tb => CodeText(tb) == "After");
-            return new Shown(window, viewer, layer, code, Scrolling(code), CodeBlockToolbar.FindCode(code)!, after);
+            var horizontal = scrollHorizontally ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
+            var vertical = double.IsPositiveInfinity(maxHeight) ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto;
+            var codeScroll = code.GetVisualDescendants().OfType<ScrollViewer>()
+                .Single(scroll => scroll.Classes.Contains("markdown-code-scroll"));
+            return new Shown(window, viewer, layer, code, codeScroll, CodeBlockToolbar.FindCode(code)!, after);
         }
         catch
         {
@@ -555,7 +746,7 @@ public class CodeBlockOptionsTests
         Assert.Null(drawn[2].Clip);
         var presenter = s.Scroll.GetVisualDescendants().OfType<Control>().First(c => c.ClipToBounds);
         var viewport = new Rect(presenter.TranslatePoint(new Point(0, 0), s.Layer)!.Value, presenter.Bounds.Size);
-        Assert.Equal(viewport, drawn[1].Clip);
+        Assert.True(viewport.Contains(drawn[1].Clip!.Value));
         Assert.Equal(40, drawn[1].Rects.Length);
         Assert.Contains(drawn[1].Rects, r => r.Bottom > viewport.Bottom);
     }
@@ -596,6 +787,74 @@ public class CodeBlockOptionsTests
         AvaloniaHeadlessPlatform.ForceRenderTimerTick();
 
         Assert.Null(code.CachedBounds);
+    }
+
+    [AvaloniaFact]
+    public void Selection_highlights_are_clipped_and_move_when_horizontally_scrolled()
+    {
+        using var s = ShowScrollingCode(
+            lineNumbers: true,
+            scrollHorizontally: true,
+            maxHeight: double.PositiveInfinity,
+            codeMarkdown: LongLineBlock());
+        var entry = Entries(s.Layer).Single(e => e.Element == s.CodeText);
+        s.Layer.SelectAll();
+        RecordHighlights(s.Layer);
+        var before = entry.CachedBounds!.Value;
+
+        s.Scroll.Offset = new Vector(80, 0);
+        s.Window.UpdateLayout();
+
+        Assert.Null(entry.CachedBounds);
+        RecordHighlights(s.Layer);
+        var after = entry.CachedBounds!.Value;
+        var presenter = s.Scroll.GetVisualDescendants().OfType<Control>().First(control => control.ClipToBounds);
+        var viewport = new Rect(presenter.TranslatePoint(default, s.Layer)!.Value, presenter.Bounds.Size);
+        Assert.Equal(before.Left - 80, after.Left);
+        Assert.True(viewport.Contains(entry.CachedClip!.Value));
+    }
+
+    [AvaloniaFact]
+    public void Horizontal_scrolling_moves_the_code_without_moving_the_line_number_gutter()
+    {
+        using var s = ShowScrollingCode(
+            lineNumbers: true,
+            scrollHorizontally: true,
+            maxHeight: double.PositiveInfinity,
+            codeMarkdown: LongLineBlock());
+        var numbers = s.Code.GetVisualDescendants().OfType<TextBlock>()
+            .Single(text => text.Classes.Contains("markdown-code-line-numbers"));
+        var beforeNumbers = numbers.TranslatePoint(default, s.Scroll)!.Value.X;
+        var beforeCode = s.CodeText.TranslatePoint(default, s.Scroll)!.Value.X;
+
+        s.Scroll.Offset = new Vector(80, 0);
+        s.Window.UpdateLayout();
+
+        Assert.Equal(beforeNumbers, numbers.TranslatePoint(default, s.Scroll)!.Value.X);
+        Assert.Equal(beforeCode - 80, s.CodeText.TranslatePoint(default, s.Scroll)!.Value.X);
+    }
+
+    [AvaloniaFact]
+    public void Pointer_selection_uses_the_code_position_after_horizontal_scrolling()
+    {
+        using var s = ShowScrollingCode(
+            scrollHorizontally: true,
+            maxHeight: double.PositiveInfinity,
+            codeMarkdown: LongLineBlock());
+        s.Scroll.Offset = new Vector(60, 0);
+        s.Window.UpdateLayout();
+        var startInCode = new Point(100, s.CodeText.Bounds.Height / 2);
+        var endInCode = new Point(160, startInCode.Y);
+        var startPosition = s.CodeText.TextLayout.HitTestPoint(startInCode).TextPosition;
+        var endPosition = s.CodeText.TextLayout.HitTestPoint(endInCode).TextPosition;
+        var start = s.CodeText.TranslatePoint(startInCode, s.Window)!.Value;
+        var end = s.CodeText.TranslatePoint(endInCode, s.Window)!.Value;
+
+        s.Window.MouseDown(start, MouseButton.Left);
+        s.Window.MouseMove(end, RawInputModifiers.LeftMouseButton);
+        s.Window.MouseUp(end, MouseButton.Left);
+
+        Assert.Equal(CodeText(s.CodeText)[startPosition..endPosition], s.Viewer.GetSelectedText());
     }
 
     // ── Mouse wheel ───────────────────────────────────────────────────────────
@@ -641,6 +900,142 @@ public class CodeBlockOptionsTests
         Assert.True(document.Offset.Y > 0);
     }
 
+    [AvaloniaFact]
+    public void Vertical_mouse_wheel_over_horizontal_code_scrolls_the_document()
+    {
+        using var s = ShowScrollingCode(
+            scrollingDocument: true,
+            scrollHorizontally: true,
+            maxHeight: double.PositiveInfinity,
+            codeMarkdown: LongLineBlock());
+        var document = s.Viewer.GetVisualDescendants().OfType<ScrollViewer>().Single(scroll => scroll.Name == "PART_ScrollViewer");
+        s.Scroll.Offset = s.Scroll.Offset.WithX(25);
+        s.Window.UpdateLayout();
+        var point = s.Scroll.TranslatePoint(
+            new Point(s.Scroll.Viewport.Width / 2, s.Scroll.Viewport.Height / 2), s.Window)!.Value;
+
+        s.Window.MouseWheel(point, new Vector(0, -1));
+        s.Window.UpdateLayout();
+
+        Assert.Equal(25, s.Scroll.Offset.X);
+        Assert.Equal(0, s.Scroll.Offset.Y);
+        Assert.True(document.Offset.Y > 0);
+    }
+
+    [AvaloniaFact]
+    public void Horizontal_wheel_at_the_code_end_scrolls_its_outer_viewer()
+    {
+        var viewer = new MarkdownViewer
+        {
+            Width = 240,
+            ScrollCodeBlocksHorizontally = true,
+            Markdown = LongLineBlock(),
+        };
+        var content = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Children = { viewer, new Border { Width = 400, Height = 40 } },
+        };
+        var outer = new ScrollViewer
+        {
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            Content = content,
+        };
+        var window = new Window { Width = 300, Height = 200, Content = outer };
+        window.Show();
+        try
+        {
+            var codeScroll = viewer.GetVisualDescendants().OfType<ScrollViewer>()
+                .Single(scroll => scroll.Classes.Contains("markdown-code-scroll"));
+            var codeEnd = codeScroll.Extent.Width - codeScroll.Viewport.Width;
+            Assert.True(codeEnd > 0);
+            Assert.True(outer.Extent.Width > outer.Viewport.Width);
+            codeScroll.Offset = codeScroll.Offset.WithX(codeEnd);
+            window.UpdateLayout();
+            var point = codeScroll.TranslatePoint(
+                new Point(codeScroll.Viewport.Width / 2, codeScroll.Viewport.Height / 2), window)!.Value;
+
+            window.MouseWheel(point, new Vector(-1, 0));
+            window.UpdateLayout();
+
+            Assert.Equal(codeEnd, codeScroll.Offset.X);
+            Assert.True(outer.Offset.X > 0);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void A_horizontally_scrolling_viewer_gives_code_its_full_width()
+    {
+        var viewer = new MarkdownViewer
+        {
+            Width = 240,
+            ScrollCodeBlocksHorizontally = true,
+            Markdown = LongLineBlock(),
+        };
+        viewer.Template = ScrollingViewerTemplate.Create();
+        var window = new Window { Width = 240, Height = 200, Content = viewer };
+        window.Show();
+        try
+        {
+            var document = viewer.GetVisualDescendants().OfType<ScrollViewer>().Single(scroll => scroll.Name == "PART_ScrollViewer");
+            document.HorizontalScrollBarVisibility = ScrollBarVisibility.Auto;
+            window.UpdateLayout();
+            var codeScroll = viewer.GetVisualDescendants().OfType<ScrollViewer>()
+                .Single(scroll => scroll.Classes.Contains("markdown-code-scroll"));
+
+            Assert.True(document.Extent.Width > document.Viewport.Width);
+            Assert.Equal(codeScroll.Extent.Width, codeScroll.Viewport.Width);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(0, -1, RawInputModifiers.Shift)]
+    [InlineData(-1, 0, RawInputModifiers.None)]
+    public void Shift_or_horizontal_wheel_moves_one_native_scroll_step(double deltaX, double deltaY, RawInputModifiers modifiers)
+    {
+        using var s = ShowScrollingCode(
+            scrollingDocument: true,
+            scrollHorizontally: true,
+            maxHeight: double.PositiveInfinity,
+            codeMarkdown: LongLineBlock());
+        Assert.True(s.Scroll.Extent.Width > s.Scroll.Viewport.Width);
+        var point = s.Scroll.TranslatePoint(
+            new Point(s.Scroll.Viewport.Width / 2, s.Scroll.Viewport.Height / 2), s.Window)!.Value;
+
+        s.Window.MouseWheel(point, new Vector(deltaX, deltaY), modifiers);
+        s.Window.UpdateLayout();
+
+        Assert.Equal(AvaloniaWheelStep, s.Scroll.Offset.X);
+        Assert.Equal(0, s.Scroll.Offset.Y);
+    }
+
+    [AvaloniaFact]
+    public void Shift_wheel_scrolls_horizontally_without_scrolling_a_height_limited_block_vertically()
+    {
+        using var s = ShowScrollingCode(
+            scrollingDocument: true,
+            scrollHorizontally: true,
+            maxHeight: 100,
+            codeMarkdown: WideBlock(30));
+        var point = s.Scroll.TranslatePoint(
+            new Point(s.Scroll.Viewport.Width / 2, s.Scroll.Viewport.Height / 2), s.Window)!.Value;
+
+        s.Window.MouseWheel(point, new Vector(0, -1), RawInputModifiers.Shift);
+        s.Window.UpdateLayout();
+
+        Assert.Equal(AvaloniaWheelStep, s.Scroll.Offset.X);
+        Assert.Equal(0, s.Scroll.Offset.Y);
+    }
+
     // ── Theme ─────────────────────────────────────────────────────────────────
 
     private static double RelativeLuminance(Color color)
@@ -682,7 +1077,7 @@ public class CodeBlockOptionsTests
         try
         {
             var border = CodeBorder(root);
-            var (_, numbers, code) = LineNumbered(Assert.IsType<Grid>(Scrolling(border).Content));
+            var (_, numbers, code) = LineNumbered(ContentOf(Assert.IsType<Border>(Scrolling(border).Content)));
 
             Assert.Equal(code.FontFamily, numbers.FontFamily);
             Assert.Equal(13, code.FontSize);

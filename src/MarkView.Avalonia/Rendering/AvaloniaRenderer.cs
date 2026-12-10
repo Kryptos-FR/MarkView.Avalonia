@@ -111,8 +111,15 @@ public class AvaloniaRenderer : RendererBase
     public bool WrapCodeBlockLines { get; set; }
 
     /// <summary>
+    /// Whether unwrapped code blocks scroll horizontally inside themselves.
+    /// Defaults to <c>false</c>; wrapping takes precedence when both are set.
+    /// </summary>
+    public bool ScrollCodeBlocksHorizontally { get; set; }
+
+    /// <summary>
     /// The maximum height of a code block (toolbar excluded); a taller block scrolls vertically
-    /// inside itself. Defaults to <see cref="double.PositiveInfinity"/> (no limit).
+    /// inside itself. When horizontal scrolling is enabled, one scroll viewer handles both
+    /// directions. Defaults to <see cref="double.PositiveInfinity"/> (no limit).
     /// </summary>
     public double CodeBlockMaxHeight { get; set; } = double.PositiveInfinity;
 
