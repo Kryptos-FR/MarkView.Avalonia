@@ -34,7 +34,7 @@ internal static class CodeBlockAssert
             Assert.Equal(ScrollBarVisibility.Disabled, scrollViewer.HorizontalScrollBarVisibility);
             Assert.Equal(ScrollBarVisibility.Auto, scrollViewer.VerticalScrollBarVisibility);
             scroll = scrollViewer;
-            content = (Control?)scrollViewer.Content;
+            content = UnwrapBorders((Control?)scrollViewer.Content);
         }
 
         if (content is not Grid lines)
@@ -47,5 +47,15 @@ internal static class CodeBlockAssert
         var code = Assert.IsType<TextBlock>(lines.Children[1]);
         Assert.Equal(1, Grid.GetColumn(code));
         return (scroll, numbers, code);
+    }
+
+    private static Control? UnwrapBorders(Control? content)
+    {
+        while (content is Border border)
+        {
+            content = border.Child;
+        }
+
+        return content;
     }
 }

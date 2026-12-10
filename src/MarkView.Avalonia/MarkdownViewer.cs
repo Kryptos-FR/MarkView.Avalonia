@@ -146,6 +146,12 @@ public partial class MarkdownViewer : ContentControl
         AvaloniaProperty.Register<MarkdownViewer, bool>(nameof(WrapCodeBlockLines));
 
     /// <summary>
+    /// Defines the <see cref="ScrollCodeBlocksHorizontally"/> property.
+    /// </summary>
+    public static readonly StyledProperty<bool> ScrollCodeBlocksHorizontallyProperty =
+        AvaloniaProperty.Register<MarkdownViewer, bool>(nameof(ScrollCodeBlocksHorizontally));
+
+    /// <summary>
     /// Defines the <see cref="CodeBlockMaxHeight"/> property.
     /// </summary>
     public static readonly StyledProperty<double> CodeBlockMaxHeightProperty =
@@ -339,8 +345,8 @@ public partial class MarkdownViewer : ContentControl
 
     /// <summary>
     /// Gets or sets whether code blocks wrap lines longer than the block's width. When <c>false</c>
-    /// (the default) code lines never wrap and run past the block's right edge, so they can only be
-    /// read in full when the viewer scrolls horizontally.
+    /// (the default) code lines never wrap; they can scroll horizontally inside their block when
+    /// <see cref="ScrollCodeBlocksHorizontally"/> is set.
     /// Can be set from a style, e.g. for every viewer of an application.
     /// </summary>
     public bool WrapCodeBlockLines
@@ -350,9 +356,21 @@ public partial class MarkdownViewer : ContentControl
     }
 
     /// <summary>
+    /// Gets or sets whether unwrapped code blocks scroll horizontally inside their own bounds.
+    /// Defaults to <c>false</c>. <see cref="WrapCodeBlockLines"/> takes precedence when both are set.
+    /// Can be set from a style, e.g. for every viewer of an application.
+    /// </summary>
+    public bool ScrollCodeBlocksHorizontally
+    {
+        get => GetValue(ScrollCodeBlocksHorizontallyProperty);
+        set => SetValue(ScrollCodeBlocksHorizontallyProperty, value);
+    }
+
+    /// <summary>
     /// Gets or sets the maximum height of a code block, its toolbar excluded. A taller block keeps
-    /// this height and scrolls vertically inside itself; once it reaches either end, the mouse wheel
-    /// scrolls the document again. Defaults to <see cref="double.PositiveInfinity"/> (no limit).
+    /// this height and scrolls vertically inside itself. When <see cref="ScrollCodeBlocksHorizontally"/>
+    /// is set, the same scroll viewer handles both directions. Defaults to
+    /// <see cref="double.PositiveInfinity"/> (no limit).
     /// Can be set from a style, e.g. for every viewer of an application.
     /// </summary>
     public double CodeBlockMaxHeight
@@ -539,6 +557,7 @@ public partial class MarkdownViewer : ContentControl
             (x, e) => x.PseudoClasses.Set(":copy-on-hover", e.GetNewValue<bool>()));
         ShowCodeBlockLineNumbersProperty.Changed.AddClassHandler<MarkdownViewer>((x, _) => x.RenderMarkdown());
         WrapCodeBlockLinesProperty.Changed.AddClassHandler<MarkdownViewer>((x, _) => x.RenderMarkdown());
+        ScrollCodeBlocksHorizontallyProperty.Changed.AddClassHandler<MarkdownViewer>((x, _) => x.RenderMarkdown());
         CodeBlockMaxHeightProperty.Changed.AddClassHandler<MarkdownViewer>((x, _) => x.RenderMarkdown());
         AreTaskListsInteractiveProperty.Changed.AddClassHandler<MarkdownViewer>((x, _) => x.RenderMarkdown());
         AreHeadingsFoldableProperty.Changed.AddClassHandler<MarkdownViewer>((x, _) => x.RenderMarkdown());
@@ -756,6 +775,7 @@ public partial class MarkdownViewer : ContentControl
             ShowCodeBlockCopyButton = ShowCodeBlockCopyButton,
             ShowCodeBlockLineNumbers = ShowCodeBlockLineNumbers,
             WrapCodeBlockLines = WrapCodeBlockLines,
+            ScrollCodeBlocksHorizontally = ScrollCodeBlocksHorizontally,
             CodeBlockMaxHeight = CodeBlockMaxHeight,
             AreTaskListsInteractive = AreTaskListsInteractive,
             AreHeadingsFoldable = AreHeadingsFoldable,

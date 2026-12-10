@@ -3,15 +3,19 @@
 
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Layout;
+using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 
 using MarkView.Avalonia.Rendering;
+using MarkView.Avalonia.Rendering.Blocks;
 using MarkView.Avalonia.Tests.Shared;
 
 using Xunit;
@@ -74,17 +78,43 @@ public class MarkdownViewerSelectionAutoScrollTests
     }
 
     // The tests run the frames themselves, with Step, except when realFrames.
-    private static Fixture Show(string? markdown = null, bool realFrames = false)
+    private static Fixture Show(
+        string? markdown = null,
+        bool realFrames = false,
+        double viewerWidth = 400,
+        bool scrollCodeBlocksHorizontally = false,
+        double codeBlockMaxHeight = double.PositiveInfinity,
+        bool disableCodeScrollAutoHide = false,
+        bool includeMarkdownTheme = false)
     {
         var viewer = new MarkdownViewer
         {
             RequestAnimationFrame = realFrames ? null : _ => { },
             Template = ScrollingViewerTemplate.Create(),
-            Markdown = markdown ?? Paragraphs,
             Height = ViewerHeight,
+            Width = viewerWidth,
             Margin = new Thickness(0, ViewerTop, 0, 0),
             VerticalAlignment = global::Avalonia.Layout.VerticalAlignment.Top,
+            ScrollCodeBlocksHorizontally = scrollCodeBlocksHorizontally,
+            CodeBlockMaxHeight = codeBlockMaxHeight,
         };
+        if (disableCodeScrollAutoHide)
+        {
+            viewer.Styles.Add(new Style(x => x.OfType<ScrollViewer>().Class("markdown-code-scroll"))
+            {
+                Setters = { new Setter(ScrollViewer.AllowAutoHideProperty, false) },
+            });
+        }
+
+        if (includeMarkdownTheme)
+        {
+            viewer.Styles.Add(new StyleInclude((Uri?)null)
+            {
+                Source = new Uri("avares://MarkView.Avalonia/Themes/MarkdownTheme.axaml"),
+            });
+        }
+
+        viewer.Markdown = markdown ?? Paragraphs;
         var window = new Window { Width = 400, Height = ViewerBottom + 50, Content = viewer };
         // The headless text drawing has no hit-testable glyphs; a transparent background stands in.
         window.Styles.Add(new Style(x => x.OfType<MarkdownSelectableTextBlock>())
@@ -93,10 +123,14 @@ public class MarkdownViewerSelectionAutoScrollTests
         });
         window.Show();
         window.UpdateLayout();
-        return new Fixture(window, viewer, viewer.GetVisualDescendants().OfType<ScrollViewer>().Single());
+        return new Fixture(window, viewer, viewer.GetVisualDescendants().OfType<ScrollViewer>()
+            .Single(scroll => !scroll.Classes.Contains("markdown-code-scroll")));
     }
 
     private static readonly TimeSpan Start = TimeSpan.FromSeconds(10);
+
+    private static Border CodeBlockBorder(MarkdownViewer viewer) =>
+        viewer.GetVisualDescendants().OfType<Border>().First(border => border.Classes.Contains("markdown-code-block"));
 
     // ── Speed ─────────────────────────────────────────────────────────────────
 
@@ -434,6 +468,259 @@ public class MarkdownViewerSelectionAutoScrollTests
 
         Assert.False(scroll.IsRunning);
         Assert.Null(f.Viewer.ActiveSelectionAutoScroll);
+    }
+
+    [AvaloniaFact]
+    public void Dragging_past_a_code_block_right_edge_scrolls_and_extends_selection_into_hidden_text()
+    {
+        var code = "start" + new string('x', 300) + "HIDDEN_AFTER_SCROLL" + new string('y', 300) + "end";
+        using var f = Show($"```csharp\n{code}\n```", viewerWidth: 240, scrollCodeBlocksHorizontally: true);
+        f.Viewer.Margin = new Thickness(40, ViewerTop, 0, 0);
+        f.Window.UpdateLayout();
+        var codeScroll = f.Viewer.GetVisualDescendants().OfType<ScrollViewer>()
+            .Single(scroll => scroll.Classes.Contains("markdown-code-scroll"));
+        var codeText = Assert.IsType<TextBlock>(CodeBlockToolbar.FindCode(CodeBlockBorder(f.Viewer)));
+        var start = f.At(codeText, 1);
+        f.Window.MouseDown(start, MouseButton.Left);
+        f.Window.MouseMove(f.At(codeText, 5), RawInputModifiers.LeftMouseButton);
+        var origin = codeScroll.TranslatePoint(default, f.Window)!.Value;
+        var rightEdge = origin.X + codeScroll.Viewport.Width + 50;
+        var pointer = new Point(rightEdge, origin.Y + codeScroll.Viewport.Height / 2);
+
+        f.Window.MouseMove(pointer, RawInputModifiers.LeftMouseButton);
+        var scroll = f.Viewer.ActiveSelectionCodeAutoScroll!;
+        for (int frame = 0; frame <= 65; frame++)
+        {
+            scroll.Step(Start + TimeSpan.FromMilliseconds(frame * 50));
+            f.Window.UpdateLayout();
+        }
+
+        Assert.True(codeScroll.Offset.X > 0);
+        var layer = f.Viewer.GetVisualDescendants().OfType<DocumentSelectionLayer>().Single();
+        Assert.True(f.Viewer.SelectedText.Contains("HIDDEN_AFTER_SCROLL", StringComparison.Ordinal),
+            $"Horizontal offset {codeScroll.Offset.X}; selection focus {layer.SelectionForTest.Focus}; selected length {f.Viewer.SelectedText.Length}.");
+        var selectedAtRight = f.Viewer.SelectedText;
+        var offsetAtRight = codeScroll.Offset.X;
+
+        var leftPointer = new Point(origin.X - 26, pointer.Y);
+        f.Window.MouseMove(leftPointer, RawInputModifiers.LeftMouseButton);
+        for (int frame = 0; frame <= 1; frame++)
+        {
+            scroll.Step(Start + TimeSpan.FromSeconds(5) + TimeSpan.FromMilliseconds(frame * 50));
+            f.Window.UpdateLayout();
+        }
+
+        Assert.True(codeScroll.Offset.X < offsetAtRight);
+        Assert.True(f.Viewer.SelectedText.Length < selectedAtRight.Length);
+        f.Window.MouseUp(leftPointer, MouseButton.Left);
+        Assert.Null(f.Viewer.ActiveSelectionCodeAutoScroll);
+    }
+
+    [AvaloniaFact]
+    public void Dragging_past_a_code_block_without_horizontal_scrolling_does_not_scroll_it()
+    {
+        using var f = Show($"```\n{new string('x', 600)}\n```", viewerWidth: 240);
+        var border = f.Viewer.GetVisualDescendants().OfType<Border>()
+            .Single(candidate => candidate.Classes.Contains("markdown-code-block"));
+        var codeText = Assert.IsType<TextBlock>(border.Child);
+        var start = f.At(codeText, 1);
+        f.Window.MouseDown(start, MouseButton.Left);
+        f.Window.MouseMove(f.At(codeText, 5), RawInputModifiers.LeftMouseButton);
+        var pointer = new Point(350, f.At(codeText, 5).Y);
+
+        f.Window.MouseMove(pointer, RawInputModifiers.LeftMouseButton);
+
+        Assert.Null(f.Viewer.ActiveSelectionCodeAutoScroll);
+        f.Window.MouseUp(pointer, MouseButton.Left);
+    }
+
+    [AvaloniaFact]
+    public void Dragging_between_two_horizontal_code_blocks_selects_the_block_under_the_pointer()
+    {
+        var code = new string('x', 600);
+        using var f = Show($"```csharp\n{code}\n```\n\n```json\n{code}\n```",
+            viewerWidth: 240, scrollCodeBlocksHorizontally: true);
+        var scrollers = f.Viewer.GetVisualDescendants().OfType<ScrollViewer>()
+            .Where(scroll => scroll.Classes.Contains("markdown-code-scroll")).ToArray();
+        var firstBorder = CodeBlockBorder(f.Viewer);
+        var firstCode = Assert.IsType<TextBlock>(CodeBlockToolbar.FindCode(firstBorder));
+        f.Window.MouseDown(f.At(firstCode, 1), MouseButton.Left);
+        f.Window.MouseMove(f.At(firstCode, 5), RawInputModifiers.LeftMouseButton);
+
+        var second = scrollers[1];
+        var origin = second.TranslatePoint(default, f.Window)!.Value;
+        f.Window.MouseMove(new Point(origin.X + second.Viewport.Width + 50,
+            origin.Y + second.Viewport.Height / 2), RawInputModifiers.LeftMouseButton);
+
+        Assert.Same(second, f.Viewer.ActiveSelectionCodeScrollViewer);
+    }
+
+    [AvaloniaFact]
+    public void Dragging_the_horizontal_code_scrollbar_thumb_scrolls_without_selecting_text()
+    {
+        using var f = Show($"```\n{new string('x', 600)}\n```", viewerWidth: 240, scrollCodeBlocksHorizontally: true);
+        var codeScroll = f.Viewer.GetVisualDescendants().OfType<ScrollViewer>()
+            .Single(scroll => scroll.Classes.Contains("markdown-code-scroll"));
+        f.Window.UpdateLayout();
+        var thumb = codeScroll.GetVisualDescendants().OfType<ScrollBar>()
+            .Single(bar => bar.Orientation == Orientation.Horizontal)
+            .GetVisualDescendants().OfType<Thumb>().Single();
+        var start = thumb.TranslatePoint(new Point(thumb.Bounds.Width / 2, thumb.Bounds.Height / 2), f.Window)!.Value;
+        f.Window.MouseDown(start, MouseButton.Left);
+        f.Window.MouseMove(start + new Vector(50, 0), RawInputModifiers.LeftMouseButton);
+
+        Assert.True(codeScroll.Offset.X > 0);
+        Assert.Empty(f.Viewer.SelectedText);
+        f.Window.MouseUp(start + new Vector(50, 0), MouseButton.Left);
+    }
+
+    [AvaloniaFact]
+    public void Horizontal_scrollbar_reserves_space_below_an_overflowing_code_line()
+    {
+        using var f = Show("```\n" + new string('x', 600) + "\n```",
+            viewerWidth: 240, scrollCodeBlocksHorizontally: true);
+        var codeScroll = f.Viewer.GetVisualDescendants().OfType<ScrollViewer>()
+            .Single(scroll => scroll.Classes.Contains("markdown-code-scroll"));
+        f.Window.UpdateLayout();
+
+        var bar = codeScroll.GetVisualDescendants().OfType<ScrollBar>()
+            .Single(scrollbar => scrollbar.Orientation == Orientation.Horizontal);
+        var border = CodeBlockBorder(f.Viewer);
+        var code = Assert.IsType<TextBlock>(CodeBlockToolbar.FindCode(border));
+        var codeOrigin = code.TranslatePoint(default, codeScroll)!.Value;
+        var codeRect = new Rect(codeOrigin, code.Bounds.Size);
+        var barOrigin = bar.TranslatePoint(default, codeScroll)!.Value;
+        var barRect = new Rect(barOrigin, bar.Bounds.Size);
+
+        Assert.True(bar.IsVisible);
+        Assert.False(barRect.Intersects(codeRect));
+    }
+
+    [AvaloniaFact]
+    public void Horizontal_scrollbar_stays_hidden_when_code_fits()
+    {
+        using var f = Show("```\nshort\n```", viewerWidth: 240, scrollCodeBlocksHorizontally: true);
+        var codeScroll = f.Viewer.GetVisualDescendants().OfType<ScrollViewer>()
+            .Single(scroll => scroll.Classes.Contains("markdown-code-scroll"));
+        f.Window.UpdateLayout();
+
+        var bar = codeScroll.GetVisualDescendants().OfType<ScrollBar>()
+            .Single(scrollbar => scrollbar.Orientation == Orientation.Horizontal);
+
+        Assert.False(bar.IsVisible);
+    }
+
+    [AvaloniaFact]
+    public void Fitting_code_keeps_the_original_block_height_and_does_not_add_scroll_clearance()
+    {
+        using var original = Show("```\nshort\n```", viewerWidth: 240, includeMarkdownTheme: true);
+        using var scrolling = Show("```\nshort\n```", viewerWidth: 240,
+            scrollCodeBlocksHorizontally: true, includeMarkdownTheme: true);
+        var originalBlock = CodeBlockBorder(original.Viewer);
+        var scrollBlock = CodeBlockBorder(scrolling.Viewer);
+        var scroll = scrolling.Viewer.GetVisualDescendants().OfType<ScrollViewer>()
+            .Single(viewer => viewer.Classes.Contains("markdown-code-scroll"));
+        var content = Assert.IsType<Border>(scroll.Content);
+        scrolling.Window.UpdateLayout();
+
+        Assert.Equal(originalBlock.Bounds.Height, scrollBlock.Bounds.Height);
+        Assert.Equal(scrollBlock.Padding, content.Margin);
+    }
+
+    [AvaloniaFact]
+    public void Scroll_clearance_tracks_runtime_padding_changes_only_when_needed()
+    {
+        using var f = Show($"```\n{new string('x', 600)}\n```", viewerWidth: 240,
+            scrollCodeBlocksHorizontally: true, includeMarkdownTheme: true);
+        var block = CodeBlockBorder(f.Viewer);
+        var scroll = f.Viewer.GetVisualDescendants().OfType<ScrollViewer>()
+            .Single(viewer => viewer.Classes.Contains("markdown-code-scroll"));
+        var content = Assert.IsType<Border>(scroll.Content);
+        block.Resources["MarkdownCodeBlockPadding"] = new Thickness(2);
+        block.Bind(Border.PaddingProperty, block.GetResourceObservable("MarkdownCodeBlockPadding"));
+        f.Window.UpdateLayout();
+        var bar = scroll.GetVisualDescendants().OfType<ScrollBar>()
+            .Single(scrollbar => scrollbar.Orientation == Orientation.Horizontal);
+        var code = Assert.IsType<TextBlock>(CodeBlockToolbar.FindCode(block));
+        var codeRect = new Rect(code.TranslatePoint(default, scroll)!.Value, code.Bounds.Size);
+        var barRect = new Rect(bar.TranslatePoint(default, scroll)!.Value, bar.Bounds.Size);
+
+        Assert.Equal(new Thickness(2), block.Padding);
+        Assert.True(scroll.Extent.Width > scroll.Viewport.Width);
+        Assert.True(content.Margin.Bottom > block.Padding.Bottom);
+        Assert.True(content.Margin.Bottom >= bar.Bounds.Height);
+        Assert.False(barRect.Intersects(codeRect));
+        block.Resources["MarkdownCodeBlockPadding"] = new Thickness(20);
+        f.Window.UpdateLayout();
+
+        Assert.Equal(new Thickness(20), block.Padding);
+        Assert.Equal(20, content.Margin.Bottom);
+
+        using var fitting = Show("```\nshort\n```", viewerWidth: 240,
+            scrollCodeBlocksHorizontally: true, includeMarkdownTheme: true);
+        fitting.Window.UpdateLayout();
+        var fittingBlock = CodeBlockBorder(fitting.Viewer);
+        fittingBlock.Resources["MarkdownCodeBlockPadding"] = new Thickness(2);
+        fittingBlock.Bind(Border.PaddingProperty, fittingBlock.GetResourceObservable("MarkdownCodeBlockPadding"));
+        fitting.Window.UpdateLayout();
+        var fittingScroll = fitting.Viewer.GetVisualDescendants().OfType<ScrollViewer>()
+            .Single(viewer => viewer.Classes.Contains("markdown-code-scroll"));
+        var fittingContent = Assert.IsType<Border>(fittingScroll.Content);
+
+        Assert.False(fittingScroll.GetVisualDescendants().OfType<ScrollBar>()
+            .Single(scrollbar => scrollbar.Orientation == Orientation.Horizontal).IsVisible);
+        Assert.Equal(fittingBlock.Padding, fittingContent.Margin);
+    }
+
+    [AvaloniaFact]
+    public void Vertical_scrollbar_is_inside_the_code_block_right_padding()
+    {
+        using var f = Show($"```\n{string.Join('\n', Enumerable.Range(0, 50).Select(i => $"line {i}"))}\n```",
+            viewerWidth: 240, codeBlockMaxHeight: 80, includeMarkdownTheme: true);
+        var block = CodeBlockBorder(f.Viewer);
+        var scroll = f.Viewer.GetVisualDescendants().OfType<ScrollViewer>()
+            .Single(viewer => viewer.Classes.Contains("markdown-code-scroll"));
+        var content = Assert.IsType<Border>(scroll.Content);
+        f.Window.UpdateLayout();
+        var bar = scroll.GetVisualDescendants().OfType<ScrollBar>()
+            .Single(scrollbar => scrollbar.Orientation == Orientation.Vertical);
+        var code = Assert.IsType<TextBlock>(CodeBlockToolbar.FindCode(block));
+        var codeRect = new Rect(code.TranslatePoint(default, scroll)!.Value, code.Bounds.Size);
+        var barRect = new Rect(bar.TranslatePoint(default, scroll)!.Value, bar.Bounds.Size);
+
+        Assert.True(content.Margin.Right >= bar.Bounds.Width);
+        Assert.False(barRect.Intersects(codeRect));
+    }
+
+    [AvaloniaFact]
+    public void A_style_can_override_scrollbar_auto_hide()
+    {
+        using var f = Show($"```\n{new string('x', 600)}\n```", viewerWidth: 240,
+            scrollCodeBlocksHorizontally: true, disableCodeScrollAutoHide: true);
+        var scroll = f.Viewer.GetVisualDescendants().OfType<ScrollViewer>()
+            .Single(viewer => viewer.Classes.Contains("markdown-code-scroll"));
+
+        Assert.False(ScrollViewer.GetAllowAutoHide(scroll));
+    }
+
+    [AvaloniaFact]
+    public void Dragging_the_max_height_scrollbar_thumb_scrolls_without_selecting_text()
+    {
+        var code = string.Join('\n', Enumerable.Range(0, 50).Select(i => $"line {i}"));
+        using var f = Show($"```\n{code}\n```", viewerWidth: 240, codeBlockMaxHeight: 80);
+        var codeScroll = f.Viewer.GetVisualDescendants().OfType<ScrollViewer>()
+            .Single(scroll => scroll.Classes.Contains("markdown-code-scroll"));
+        f.Window.UpdateLayout();
+        var thumb = codeScroll.GetVisualDescendants().OfType<ScrollBar>()
+            .Single(bar => bar.Orientation == Orientation.Vertical)
+            .GetVisualDescendants().OfType<Thumb>().Single();
+        var start = thumb.TranslatePoint(new Point(thumb.Bounds.Width / 2, thumb.Bounds.Height / 2), f.Window)!.Value;
+        f.Window.MouseDown(start, MouseButton.Left);
+        f.Window.MouseMove(start + new Vector(0, 30), RawInputModifiers.LeftMouseButton);
+
+        Assert.True(codeScroll.Offset.Y > 0);
+        Assert.Empty(f.Viewer.SelectedText);
+        f.Window.MouseUp(start + new Vector(0, 30), MouseButton.Left);
     }
 
     [AvaloniaFact]

@@ -18,6 +18,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private static readonly Uri RightToLeftSource =
         new("avares://MarkView.Avalonia.Demo/Assets/right-to-left.md");
 
+    private static readonly Uri CodeBlockScrollingSource =
+        new("avares://MarkView.Avalonia.Demo/Assets/code-block-scrolling.md");
+
 #if BROWSER
     private static readonly Uri ReadmeSource =
         new("avares://MarkView.Avalonia.Demo/Assets/README.md");
@@ -628,6 +631,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 break;
             case 4:
                 Source = RightToLeftSource;
+                Markdown = null;
+                break;
+            case 6:
+                Source = CodeBlockScrollingSource;
                 Markdown = null;
                 break;
             default:
