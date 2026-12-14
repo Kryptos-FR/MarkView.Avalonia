@@ -104,16 +104,16 @@ viewer.Markdown = File.ReadAllText("README.md");
 
 ## Links
 
-Clicking a link opens it with the platform's launcher: the default browser on the desktop, an intent on mobile, a new tab in the browser. Only `http`, `https` and `mailto` links are opened this way (see [Links the viewer opens](#links-the-viewer-opens)). Links to an anchor of the document (`#heading`) scroll to it. A link the platform cannot open (no application for its scheme) does nothing; if the launcher throws, the viewer logs a warning in Avalonia's `Control` log area instead of letting the exception end the application.
+Clicking a link to another Markdown document next to the current one opens it in the viewer (see [Navigating between documents](#navigating-between-documents)). Clicking any other link opens it with the platform's launcher: the default browser on the desktop, an intent on mobile, a new tab in the browser. Only `http`, `https` and `mailto` links are opened this way (see [Links the viewer opens](#links-the-viewer-opens)). Links to an anchor of the document (`#heading`) scroll to it. A link the platform cannot open (no application for its scheme) does nothing; if the launcher throws, the viewer logs a warning in Avalonia's `Control` log area instead of letting the exception end the application.
 
-`LinkClicked` is raised first, so an application can handle some links itself. Set `e.Handled` to stop the default launch:
+`LinkClicked` is raised first, so an application can handle some links itself. Set `e.Handled` to stop the default:
 
 ```csharp
 viewer.LinkClicked += (_, e) =>
 {
-    if (e.Url.EndsWith(".md"))
+    if (e.Url.StartsWith("https://github.com/"))
     {
-        viewer.Source = new Uri(e.Url);   // open the linked document in place
+        BrowserTab.Open(e.Url);   // open GitHub links in the app's own browser tab
         e.Handled = true;
     }
 };
@@ -129,6 +129,41 @@ MarkdownViewer.LinkClickedEvent.AddClassHandler<MarkdownViewer>((viewer, e) =>
 ```
 
 The event is raised for every link, anchor links included; the viewer has already scrolled to an anchor before raising it, and never launches one.
+
+### Navigating between documents
+
+A clicked link to another Markdown document opens in the viewer, as a new `Source`, when `IsNavigationEnabled` is `true` (the default) and:
+
+- its path ends in `.md` or `.markdown`;
+- it has the same origin (scheme and host) as the current document: that of `BaseUri`, or of the folder of `Source`. A link from `file:///docs/guide.md` to `install.md` opens in the viewer; one to `https://github.com/…/README.md`, an HTML page about the file, goes to the launcher;
+- no `LinkClicked` handler handled the click.
+
+A `#fragment` scrolls the document to that heading, and a link to a heading of the current document (`#install`, or `guide.md#install` from `guide.md`) scrolls without loading it again. Documents of a custom scheme open through the [resource resolver](#reading-from-your-own-storage) like any other `Source`.
+
+The viewer keeps a history, as a browser does:
+
+```csharp
+viewer.GoBack();    // the previous document, scrolled where the reader left it
+viewer.GoForward(); // and back again
+```
+
+```xml
+<Button Content="Back" Click="OnBackClicked" IsEnabled="{Binding #Viewer.CanGoBack}" />
+<Button Content="Forward" Click="OnForwardClicked" IsEnabled="{Binding #Viewer.CanGoForward}" />
+<mv:MarkdownViewer x:Name="Viewer" Source="avares://MyApp/Docs/index.md" />
+```
+
+```csharp
+private void OnBackClicked(object? sender, RoutedEventArgs e) => Viewer.GoBack();
+private void OnForwardClicked(object? sender, RoutedEventArgs e) => Viewer.GoForward();
+```
+
+- Every `Source` that loads is recorded, whether a link or the application set it; a document that fails to load is not. Following a link to a heading is recorded too, so Back returns to where the reader jumped from.
+- Each entry keeps where the document was scrolled when the reader left it, and Back or Forward scrolls back there.
+- Going somewhere new after Back drops the entries Forward would have gone to.
+- Setting `Source` to `null`, or showing another `Markdown` text without a `Source`, starts the history again. The `Markdown` text shown before the first `Source` is the first entry, so Back returns to it.
+- With `IsNavigationEnabled` on, the mouse's back and forward buttons, `Alt+Left`/`Alt+Right` (`Cmd+[`/`Cmd+]` on macOS) and the keyboard's browser keys go back and forward while the pointer is over the viewer or it has keyboard focus. `CanGoBack` and `CanGoForward` notify their changes, for toolbar buttons.
+- With `IsNavigationEnabled` off, links to documents go to `LinkClicked` and the launcher as any other link, and only `GoBack()` and `GoForward()` move in the history.
 
 ### Links the viewer opens
 
