@@ -362,13 +362,29 @@ internal sealed class ImageLightbox : Panel
 
     private void OnAttached(object? sender, VisualTreeAttachmentEventArgs e)
     {
-        Image.Source = _picture.Source;
+        ShowSource(_picture.Source);
         Backing.Background = ImageZoom.GetBackground(_picture);
         _picture.PropertyChanged += OnPicturePropertyChanged;
     }
 
-    private void OnDetached(object? sender, VisualTreeAttachmentEventArgs e) =>
+    private void OnDetached(object? sender, VisualTreeAttachmentEventArgs e)
+    {
         _picture.PropertyChanged -= OnPicturePropertyChanged;
+        if (Image.Source is AnimatedImagePlayer player)
+            player.FrameChanged -= OnFrameChanged;
+    }
+
+    // An animation plays in the picture, whose player redraws the lightbox's image too.
+    private void ShowSource(IImage? source)
+    {
+        if (Image.Source is AnimatedImagePlayer shown)
+            shown.FrameChanged -= OnFrameChanged;
+        Image.Source = source;
+        if (source is AnimatedImagePlayer player)
+            player.FrameChanged += OnFrameChanged;
+    }
+
+    private void OnFrameChanged(object? sender, EventArgs e) => Image.InvalidateVisual();
 
     // A diagram is rendered again in the colours of a new theme; a picture removed from the document
     // (whose lightbox is about to close) keeps showing.
@@ -379,7 +395,7 @@ internal sealed class ImageLightbox : Panel
         if (e.Property == ImageZoom.BackingPaddingProperty)
             InvalidateArrange();
         if (e.Property != Image.SourceProperty || _picture.Source is not { } source) return;
-        Image.Source = source;
+        ShowSource(source);
         InvalidateArrange();
     }
 

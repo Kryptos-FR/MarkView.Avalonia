@@ -8,6 +8,8 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 
+using MarkView.Avalonia.Extensions;
+
 namespace MarkView.Avalonia.Rendering;
 
 /// <summary>
@@ -65,8 +67,8 @@ internal static class ImageExport
 
     /// <summary>
     /// Writes <paramref name="picture"/> to <paramref name="stream"/> in <paramref name="format"/>: its SVG
-    /// document, a bitmap's own pixels as PNG, or any other picture rendered as PNG at
-    /// <see cref="VectorScale"/> times its size on <paramref name="background"/>. The file is made in memory
+    /// document, a bitmap's own pixels as PNG (an animation's are those of the frame it shows), or any other
+    /// picture rendered as PNG at <see cref="VectorScale"/> times its size on <paramref name="background"/>. The file is made in memory
     /// first, then copied asynchronously, as a browser's file can only be written that way.
     /// </summary>
     internal static async Task WriteAsync(IImage picture, IBrush? background, MarkdownImageFormat format, Stream stream)
@@ -79,7 +81,15 @@ internal static class ImageExport
         }
 
         using var buffer = new MemoryStream();
-        if (picture is Bitmap bitmap)
+        // An animation is saved as the frame it shows.
+        var bitmap = picture switch
+        {
+            Bitmap still => still,
+            AnimatedImagePlayer player => player.CurrentFrame,
+            AnimatedImage animation => animation.FirstFrame,
+            _ => null,
+        };
+        if (bitmap is not null)
         {
             bitmap.Save(buffer, PngBitmapEncoderOptions.Default);
         }

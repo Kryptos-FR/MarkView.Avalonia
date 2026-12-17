@@ -355,7 +355,7 @@ public sealed partial class LinkInlineRenderer : AvaloniaObjectRenderer<LinkInli
             if (url is not null && renderer.MayLoadImage(url)
                 && ImageCache.Shared.TryGet(url, renderer.ImageLoaders, renderer.EffectiveResourceResolver) is { } cached)
             {
-                image.Source = cached;
+                AnimatedImagePlayer.Show(image, cached);
                 due = true;
             }
             else
@@ -452,7 +452,7 @@ public sealed partial class LinkInlineRenderer : AvaloniaObjectRenderer<LinkInli
         }
 
         if (loaded != null)
-            image.Source = loaded;
+            AnimatedImagePlayer.Show(image, loaded);
         else
             failed?.Invoke();
     }

@@ -43,6 +43,16 @@
           "Mono.Cecil": "0.11.6"
         }
       },
+      "SkiaSharp": {
+        "type": "Direct",
+        "requested": "[4.158.0, )",
+        "resolved": "4.158.0",
+        "contentHash": "EcQW2hYO9N23HaU3JbuqLJOsowxt9uJBBTUvQK9hNvs+sJOz17IBE6gpd5L8R6RcbvalbuRtI4WslZSfS/edVQ==",
+        "dependencies": {
+          "SkiaSharp.NativeAssets.Win32": "4.158.0",
+          "SkiaSharp.NativeAssets.macOS": "4.158.0"
+        }
+      },
       "SkiaSharp.NativeAssets.Linux": {
         "type": "Direct",
         "requested": "[4.158.0, )",
@@ -90,17 +100,6 @@
         "type": "Transitive",
         "resolved": "12.2.1",
         "contentHash": "WhPe2SUMWr04Pn8DSalcrPbU7dUDEckoTA5tzrylL9rzj0Dn+gpVyD5t5jUqpcwn1f4mRtwlHzx1S1sg9+gTjQ=="
-      },
-      "Avalonia.Skia": {
-        "type": "Transitive",
-        "resolved": "12.2.0",
-        "contentHash": "+8byGyZ+FT8gvdOLli/Si+NfbhhFNHj3oRhvnZjyXygPXlh3liRZ5VgDKm85kXZ6Njq0HbR9NNGQPRLt6sAcYg==",
-        "dependencies": {
-          "Avalonia": "12.2.0",
-          "SkiaSharp": "3.119.4",
-          "SkiaSharp.NativeAssets.Linux": "3.119.4",
-          "SkiaSharp.NativeAssets.WebAssembly": "3.119.4"
-        }
       },
       "ExCSS": {
         "type": "Transitive",
@@ -354,6 +353,7 @@
         "type": "Project",
         "dependencies": {
           "Avalonia": "[12.2.1, )",
+          "Avalonia.Skia": "[12.2.1, )",
           "Markdig": "[1.6.0, )"
         }
       },
@@ -386,6 +386,18 @@
           "Avalonia": "12.2.1"
         }
       },
+      "Avalonia.Skia": {
+        "type": "CentralTransitive",
+        "requested": "[12.2.1, )",
+        "resolved": "12.2.1",
+        "contentHash": "Nc7Ur/r4ILIT1/r4lRcV6kxDxBuv+sByM1Q1JK7buEZYk6C+9QaBPNjGXMvmX1ENgucfWU67F1ab/AYiE78JaA==",
+        "dependencies": {
+          "Avalonia": "12.2.1",
+          "SkiaSharp": "3.119.4",
+          "SkiaSharp.NativeAssets.Linux": "3.119.4",
+          "SkiaSharp.NativeAssets.WebAssembly": "3.119.4"
+        }
+      },
       "HarfBuzzSharp.NativeAssets.WebAssembly": {
         "type": "CentralTransitive",
         "requested": "[14.4.0, )",
@@ -406,16 +418,6 @@
         "dependencies": {
           "Microsoft.Extensions.ObjectPool": "11.0.0",
           "Sugiyama": "0.19.0"
-        }
-      },
-      "SkiaSharp": {
-        "type": "CentralTransitive",
-        "requested": "[4.158.0, )",
-        "resolved": "4.158.0",
-        "contentHash": "EcQW2hYO9N23HaU3JbuqLJOsowxt9uJBBTUvQK9hNvs+sJOz17IBE6gpd5L8R6RcbvalbuRtI4WslZSfS/edVQ==",
-        "dependencies": {
-          "SkiaSharp.NativeAssets.Win32": "4.158.0",
-          "SkiaSharp.NativeAssets.macOS": "4.158.0"
         }
       },
       "SkiaSharp.NativeAssets.WebAssembly": {
