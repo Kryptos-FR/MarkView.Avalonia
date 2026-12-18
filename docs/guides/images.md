@@ -68,7 +68,8 @@ An animated GIF or WebP plays, looping as many times as its file says. Setting `
 <mv:MarkdownViewer IsImageAnimationEnabled="{Binding $parent[Window].IsActive}" />
 ```
 
-- An animation also pauses on its own while it is scrolled out of view or hidden (an inactive tab, a collapsed panel), and stops for good when the image is removed from the document.
+- WCAG asks that users can pause an animation: see [Accessibility](accessibility.md#animated-images).
+- An animation also pauses on its own while it is scrolled out of view or hidden (an inactive tab, a collapsed panel). An image that leaves the document (a new render, a block taken out by [virtualization](long-documents.md)) releases its decoded frames, and plays from its first frame if it comes back.
 - Each image that shows an animation plays it on its own, from the same cached file. Frames are decoded one at a time on the thread pool, by SkiaSharp, with which Avalonia draws: only one decoded frame is kept, however many frames the file has. A frame of 800 by 500 pixels takes about 2 ms to decode.
 - A frame that asks to be shown for 10 ms or less is shown for 100 ms, as in browsers.
 - The lightbox plays the animation too, and saving the image saves the frame it shows, as PNG.

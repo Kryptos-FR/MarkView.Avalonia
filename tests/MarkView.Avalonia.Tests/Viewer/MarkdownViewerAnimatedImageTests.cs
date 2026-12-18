@@ -112,4 +112,21 @@ public class MarkdownViewerAnimatedImageTests
         await AsyncTestHelpers.WaitUntilAsync(() => player.FrameIndex == 0);
         window.Close();
     }
+
+    [AvaloniaFact]
+    public async Task An_animation_that_leaves_the_document_releases_its_frames_and_plays_again_when_it_comes_back()
+    {
+        var (window, viewer, image) = Show("animated.gif");
+        await AsyncTestHelpers.WaitUntilAsync(() => image.Source is AnimatedImagePlayer);
+        var player = (AnimatedImagePlayer)image.Source!;
+        await AsyncTestHelpers.WaitUntilAsync(() => player.FrameIndex == 1);
+
+        window.Content = null;
+        await AsyncTestHelpers.WaitUntilAsync(() => !player.HoldsFrames);
+        Assert.Equal(0, player.FrameIndex);
+
+        window.Content = viewer;
+        await AsyncTestHelpers.WaitUntilAsync(() => player.FrameIndex == 1);
+        window.Close();
+    }
 }

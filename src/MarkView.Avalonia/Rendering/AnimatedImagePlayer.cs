@@ -4,6 +4,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
+using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.VisualTree;
@@ -18,8 +19,9 @@ namespace MarkView.Avalonia.Rendering;
 /// lightbox). It plays while the image is in a
 /// <see cref="MarkdownViewer"/> whose <see cref="MarkdownViewer.IsImageAnimationEnabled"/> is <c>true</c>, within the
 /// viewport and effectively visible, and pauses on the frame it shows otherwise. Each frame is decoded on the thread
-/// pool while the one before it is shown. It stops for good once the image shows another source, or once the
-/// animation has played as many times as its file says.
+/// pool while the one before it is shown. When the image leaves the document, it releases its decoder and frames and
+/// goes back to the first frame, which it plays from if the image comes back. It stops for good once the image shows
+/// another source, or once the animation has played as many times as its file says.
 /// </summary>
 internal sealed class AnimatedImagePlayer : IImage
 {
@@ -34,6 +36,8 @@ internal sealed class AnimatedImagePlayer : IImage
     private bool _inViewport = true;
     // The animation played to its end, or could not be decoded: it stays on the frame shown.
     private bool _ended;
+    // The image left the document.
+    private bool _detached;
     // The image shows another source.
     private bool _released;
     private int _plays;
@@ -59,6 +63,8 @@ internal sealed class AnimatedImagePlayer : IImage
         image.Source = player;
         image.AttachedToVisualTree += player.OnAttached;
         image.DetachedFromVisualTree += player.OnDetached;
+        image.AttachedToLogicalTree += player.OnAttachedToDocument;
+        image.DetachedFromLogicalTree += player.OnDetachedFromDocument;
         image.EffectiveViewportChanged += player.OnEffectiveViewportChanged;
         image.PropertyChanged += player.OnImagePropertyChanged;
         if (TopLevel.GetTopLevel(image) is not null)
@@ -76,14 +82,31 @@ internal sealed class AnimatedImagePlayer : IImage
     /// <summary>The index of the frame shown, for tests.</summary>
     internal int FrameIndex { get; private set; }
 
+    /// <summary>Whether the player holds a decoder or a frame of its own, for tests.</summary>
+    internal bool HoldsFrames => _frames is not null || _shown is not null;
+
     public void Draw(DrawingContext context, Rect sourceRect, Rect destRect) =>
         context.DrawImage(CurrentFrame, sourceRect, destRect);
 
-    private bool ShouldPlay => !_ended && !_released && _inViewport && _viewer is { IsImageAnimationEnabled: true };
+    private bool ShouldPlay => !_ended && !_detached && !_released && _inViewport && _viewer is { IsImageAnimationEnabled: true };
 
     private void OnAttached(object? sender, VisualTreeAttachmentEventArgs e) => FindViewer();
 
     private void OnDetached(object? sender, VisualTreeAttachmentEventArgs e) => ForgetViewer();
+
+    private void OnAttachedToDocument(object? sender, LogicalTreeAttachmentEventArgs e)
+    {
+        _detached = false;
+        Play();
+    }
+
+    // The document was replaced or rendered again, or virtualization took the image's block out.
+    private void OnDetachedFromDocument(object? sender, LogicalTreeAttachmentEventArgs e)
+    {
+        _detached = true;
+        if (!_running)
+            ReleaseFrames();
+    }
 
     private void FindViewer()
     {
@@ -124,6 +147,8 @@ internal sealed class AnimatedImagePlayer : IImage
             return;
         _image.AttachedToVisualTree -= OnAttached;
         _image.DetachedFromVisualTree -= OnDetached;
+        _image.AttachedToLogicalTree -= OnAttachedToDocument;
+        _image.DetachedFromLogicalTree -= OnDetachedFromDocument;
         _image.EffectiveViewportChanged -= OnEffectiveViewportChanged;
         _image.PropertyChanged -= OnImagePropertyChanged;
         ForgetViewer();
@@ -174,14 +199,24 @@ internal sealed class AnimatedImagePlayer : IImage
         finally
         {
             _running = false;
-            if (_released)
+            if (_detached || _released)
                 ReleaseFrames();
         }
     }
 
+    // Goes back to the first frame, which the animation draws, and to the start of the animation.
     private void ReleaseFrames()
     {
         _frames?.Dispose();
         _frames = null;
+        if (_shown is null)
+            return;
+        _shown.Dispose();
+        _shown = null;
+        FrameIndex = 0;
+        _plays = 0;
+        _ended = false;
+        _image.InvalidateVisual();
+        FrameChanged?.Invoke(this, EventArgs.Empty);
     }
 }
