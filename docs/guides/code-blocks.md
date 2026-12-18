@@ -4,7 +4,7 @@ title: "Code blocks"
 
 # Code blocks
 
-Code blocks have a copy button above the code. The language label, line numbers, wrapping and a maximum height are opt-in, and the SyntaxHighlighting package colours the code:
+Code blocks have a copy button above the code. The language label, line numbers, wrapping, horizontal scrolling and a maximum height are opt-in, and the SyntaxHighlighting package colours the code:
 
 ```xml
 <mv:MarkdownViewer ShowCodeBlockLanguage="True"
@@ -44,11 +44,12 @@ The copy buttons of code blocks and formulas then stay hidden until the pointer 
 
 ## Line numbers, wrapping and height
 
-All three are off by default, and changing one renders the document again. They apply to the same code blocks as the toolbar.
+All four are off by default, and changing one renders the document again. They apply to the same code blocks as the toolbar.
 
 - **`ShowCodeBlockLineNumbers`** puts the number of each line in a gutter left of the code. The numbers are not part of the code: selection, `Ctrl+A` and the copy button copy the code alone, and the gutter cannot be selected. A wrapped line is numbered once, on its first row.
-- **`WrapCodeBlockLines`** wraps lines longer than the block. Without it, long lines run past the block's right edge and are cut off, unless the viewer scrolls horizontally (`ScrollViewer.HorizontalScrollBarVisibility="Auto"`), in which case wrapping has no width to wrap at and does nothing. There is no wrap button in the toolbar, to keep it small; bind a toggle of your own to the property if you want one.
-- **`CodeBlockMaxHeight`** caps the height of each code block, padding included and toolbar excluded (the toolbar stays in view). A taller block scrolls vertically inside itself; horizontal scrolling stays with the viewer. The mouse wheel over a block scrolls the block first, and the document once the block has reached its top or bottom, so a long block never traps it. The default, `double.PositiveInfinity`, means no limit.
+- **`WrapCodeBlockLines`** wraps lines longer than the block. When wrapping and horizontal scrolling are both set, wrapping takes precedence. Inside a viewer that scrolls horizontally (`ScrollViewer.HorizontalScrollBarVisibility="Auto"`), wrapping has no width to wrap at and does nothing. There is no wrap button in the toolbar, to keep it small; bind a toggle of your own to the property if you want one.
+- **`ScrollCodeBlocksHorizontally`** lets unwrapped code scroll horizontally inside its block. Avalonia's auto-hide scroll bar overlays the block's padding, not the text; it appears when a line overflows. `AllowAutoHide` on `ScrollViewer.markdown-code-scroll` can be restyled. Without this option, long lines are cut off unless the document itself scrolls horizontally. The line-number gutter stays fixed while the code scrolls horizontally; with a height limit, its own vertical scroll follows the code. With no height limit, vertical scrolling is disabled, so vertical wheel movement scrolls the document. A viewer that itself scrolls horizontally gives the code its full width, so the block's own horizontal scroll bar does not appear.
+- **`CodeBlockMaxHeight`** caps the height of each code block, padding included and toolbar excluded (the toolbar stays in view). A taller block scrolls vertically inside itself, with its auto-hide bar over the right padding. When horizontal scrolling is also set, the same scroll viewer handles both directions. Wheel movement chains to an outer viewer when the block cannot scroll in that direction or has reached its end.
 
 ## Syntax highlighting
 
@@ -139,14 +140,27 @@ The copy button's icon, tooltip and accessible name come from the theme, so they
 </Style>
 ```
 
-With line numbers or a maximum height, the code is no longer the border's direct child:
+With horizontal scrolling and line numbers, the gutter stays outside the horizontal scroll viewer. A height limit gives it a separate vertical viewer:
 
 ```
 Border.markdown-code-block
-└── ScrollViewer.markdown-code-scroll      (CodeBlockMaxHeight)
-    └── Grid                                (ShowCodeBlockLineNumbers)
-        ├── TextBlock.markdown-code-line-numbers
-        └── TextBlock                       (the code)
+└── Grid
+    ├── Border                                                 (left padding)
+    │   └── TextBlock.markdown-code-line-numbers
+    └── ScrollViewer.markdown-code-scroll                     (fills the block's padding)
+        └── Border                                             (padding moves with the code)
+            └── TextBlock                                      (the code)
+
+With a height limit:
+
+Border.markdown-code-block
+└── Grid
+    ├── ScrollViewer.markdown-code-line-numbers-scroll        (vertical, hidden bar)
+    │   └── Border                                             (left, top and bottom padding move with numbers)
+    │       └── TextBlock.markdown-code-line-numbers
+    └── ScrollViewer.markdown-code-scroll                     (horizontal and vertical)
+        └── Border                                             (remaining padding moves with the code)
+            └── TextBlock                                      (the code)
 ```
 
 Style the code with the descendant selector `Border.markdown-code-block TextBlock`, as the theme does: it also gives the line numbers the code's font, which keeps each number level with its line.
@@ -157,7 +171,7 @@ Style the code with the descendant selector `Border.markdown-code-block TextBloc
   <Setter Property="Opacity" Value="0.7" />
   <Setter Property="Margin" Value="0,0,24,0" />
 </Style>
-<!-- Keep the scroll bar of a long block visible -->
+<!-- Turn off auto-hide for a long code block -->
 <Style Selector="ScrollViewer.markdown-code-scroll">
   <Setter Property="AllowAutoHide" Value="False" />
 </Style>

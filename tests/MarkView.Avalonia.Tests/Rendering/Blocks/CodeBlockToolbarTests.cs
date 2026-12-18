@@ -28,13 +28,15 @@ namespace MarkView.Avalonia.Tests.Rendering.Blocks;
 
 public class CodeBlockToolbarTests
 {
-    private static StackPanel Render(string markdown, bool showLanguage = true, bool showCopyButton = true)
+    private static StackPanel Render(string markdown, bool showLanguage = true, bool showCopyButton = true,
+        bool scrollHorizontally = false)
     {
         var pipeline = new MarkdownPipelineBuilder().Build();
         var renderer = new AvaloniaRenderer
         {
             ShowCodeBlockLanguage = showLanguage,
             ShowCodeBlockCopyButton = showCopyButton,
+            ScrollCodeBlocksHorizontally = scrollHorizontally,
         };
         pipeline.Setup(renderer);
         renderer.Render(Markdig.Markdown.Parse(markdown, pipeline));
@@ -51,7 +53,7 @@ public class CodeBlockToolbarTests
         Assert.Contains("markdown-code-header", header.Classes);
         var code = Assert.IsType<Border>(container.Children[1]);
         Assert.Contains("markdown-code-block", code.Classes);
-        Assert.IsType<TextBlock>(code.Child);
+        Assert.NotNull(CodeBlockToolbar.FindCode(code));
 
         return (container, Assert.IsType<Grid>(header.Child), code);
     }
@@ -161,6 +163,27 @@ public class CodeBlockToolbarTests
 
             await AsyncTestHelpers.WaitUntilAsync(() => !button.Classes.Contains("copied"),
                 (int)(CodeBlockToolbar.CopiedFeedbackDuration + TimeSpan.FromSeconds(5)).TotalMilliseconds);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Copy_button_copies_the_whole_code_when_it_scrolls_horizontally()
+    {
+        var code = new string('x', 200);
+        var root = Render($"```\n{code}\n```", scrollHorizontally: true);
+        var window = new Window { Content = root };
+        window.Show();
+        try
+        {
+            var button = Assert.IsType<Button>(CopyButton(Wrapped(root).Toolbar));
+            button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Equal(code.ReplaceLineEndings(), await window.Clipboard!.TryGetTextAsync());
         }
         finally
         {

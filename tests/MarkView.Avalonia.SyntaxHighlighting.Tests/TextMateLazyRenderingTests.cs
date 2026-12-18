@@ -3,12 +3,14 @@
 
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
 using Avalonia.LogicalTree;
 
 using Markdig;
 
 using MarkView.Avalonia.Rendering;
+using MarkView.Avalonia.Rendering.Blocks;
 using MarkView.Avalonia.Tests.Shared;
 
 using TextMateSharp.Grammars;
@@ -22,17 +24,25 @@ public class TextMateLazyRenderingTests
 {
     private const string Code = "```csharp\nvar x = 1;\n```";
 
-    private static StackPanel Render(string markdown)
+    private static StackPanel Render(string markdown, bool scrollHorizontally = false)
     {
         var pipeline = new MarkdownPipelineBuilder().Build();
-        var renderer = new AvaloniaRenderer { IsLazyRenderingEnabled = true };
+        var renderer = new AvaloniaRenderer
+        {
+            IsLazyRenderingEnabled = true,
+            ScrollCodeBlocksHorizontally = scrollHorizontally,
+        };
         new TextMateExtension(ThemeName.DarkPlus).Register(renderer);
         pipeline.Setup(renderer);
         renderer.Render(Markdown.Parse(markdown, pipeline));
         return renderer.RootPanel;
     }
 
-    private static TextBlock CodeOf(Control block) => CodeBlockAssert.Layout(CodeBlockAssert.CodeBorder(block)).Code;
+    private static TextBlock CodeOf(Control block)
+    {
+        var border = CodeBlockAssert.CodeBorder(block);
+        return Assert.IsType<TextBlock>(CodeBlockToolbar.FindCode(border));
+    }
 
     private static bool IsColoured(TextBlock code) =>
         code.Inlines!.OfType<Run>().Any(r => r.IsSet(TextElement.ForegroundProperty));
@@ -55,6 +65,33 @@ public class TextMateLazyRenderingTests
 
             Assert.True(IsColoured(code));
             Assert.Equal("var x = 1;", string.Concat(code.Inlines!.OfType<Run>().Select(r => r.Text)));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void Highlighting_realizes_for_a_code_block_in_a_horizontal_scroller()
+    {
+        var root = Render(Code, scrollHorizontally: true);
+        var border = CodeBlockAssert.CodeBorder(Assert.Single(root.Children));
+        var codeScroll = Assert.IsType<ScrollViewer>(border.Child);
+        var code = CodeOf(border);
+        var scrollViewer = new ScrollViewer { Content = new StackPanel { Children = { new Border { Height = 1000 }, root } } };
+        var window = new Window { Width = 400, Height = 300, Content = scrollViewer };
+        try
+        {
+            window.Show();
+            Assert.Equal(ScrollBarVisibility.Auto, codeScroll.HorizontalScrollBarVisibility);
+            Assert.Equal(ScrollBarVisibility.Disabled, codeScroll.VerticalScrollBarVisibility);
+            Assert.False(IsColoured(code));
+
+            scrollViewer.ScrollToEnd();
+            window.UpdateLayout();
+
+            Assert.True(IsColoured(code));
         }
         finally
         {

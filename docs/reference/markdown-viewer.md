@@ -31,6 +31,7 @@ Styled properties can be set in a style for every viewer of an application. The 
 | `ShowCodeBlockCopyButtonOnHover` | `bool` | `false` | Shows the copy buttons only while the pointer is over their block. See [Showing copy buttons on hover](../guides/code-blocks.md#showing-copy-buttons-on-hover). |
 | `ShowCodeBlockLineNumbers` | `bool` | `false` | Numbers the lines of code blocks. Re-renders. See [Line numbers, wrapping and height](../guides/code-blocks.md#line-numbers-wrapping-and-height). |
 | `WrapCodeBlockLines` | `bool` | `false` | Wraps long code lines. Re-renders. |
+| `ScrollCodeBlocksHorizontally` | `bool` | `false` | Scrolls unwrapped code inside its block. Re-renders. See [Line numbers, wrapping and height](../guides/code-blocks.md#line-numbers-wrapping-and-height). |
 | `CodeBlockMaxHeight` | `double` | `PositiveInfinity` | Maximum height of a code block, past which it scrolls. Re-renders. |
 | `AreTaskListsInteractive` | `bool` | `false` | Task-list items are checkboxes that raise `TaskToggled`. Re-renders. See [Task lists](../guides/task-lists.md). |
 | `AreHeadingsFoldable` | `bool` | `false` | Each heading has a button that folds its section. Re-renders. See [Folding](../guides/folding.md). |
