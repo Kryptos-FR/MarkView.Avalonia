@@ -16,6 +16,7 @@
     <PackageReference Include="Markdig" />
     <!-- SkiaSharp decodes the frames of animated GIF and WebP images: the version Avalonia draws with, and its native libraries. -->
     <PackageReference Include="Avalonia.Skia" />
+    <PackageReference Include="SkiaSharp" VersionOverride="4.159.0" />
   </ItemGroup>
   <ItemGroup>
     <AvaloniaResource Include="Themes\**" />
