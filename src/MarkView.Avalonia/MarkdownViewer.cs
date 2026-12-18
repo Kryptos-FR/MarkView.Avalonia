@@ -171,6 +171,12 @@ public partial class MarkdownViewer : ContentControl
         AvaloniaProperty.Register<MarkdownViewer, bool>(nameof(IsImageZoomEnabled));
 
     /// <summary>
+    /// Defines the <see cref="IsImageAnimationEnabled"/> property.
+    /// </summary>
+    public static readonly StyledProperty<bool> IsImageAnimationEnabledProperty =
+        AvaloniaProperty.Register<MarkdownViewer, bool>(nameof(IsImageAnimationEnabled), true);
+
+    /// <summary>
     /// Defines the <see cref="DetectTextDirection"/> property.
     /// </summary>
     public static readonly StyledProperty<bool> DetectTextDirectionProperty =
@@ -399,6 +405,19 @@ public partial class MarkdownViewer : ContentControl
     {
         get => GetValue(IsImageZoomEnabledProperty);
         set => SetValue(IsImageZoomEnabledProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets whether animated GIF and WebP images play. Setting it to <c>false</c> pauses each one on the
+    /// frame it shows, and setting it back resumes it, without rendering the document again. An animation also
+    /// pauses on its own while it is scrolled out of view or hidden. Defaults to <c>true</c>. Can be bound, e.g. to
+    /// the window's <c>IsActive</c> so that animations pause while the application is in the background, or to the
+    /// application's own reduced-motion setting.
+    /// </summary>
+    public bool IsImageAnimationEnabled
+    {
+        get => GetValue(IsImageAnimationEnabledProperty);
+        set => SetValue(IsImageAnimationEnabledProperty, value);
     }
 
     /// <summary>

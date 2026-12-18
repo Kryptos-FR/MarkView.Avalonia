@@ -7,7 +7,8 @@ using Avalonia.Media.Imaging;
 namespace MarkView.Avalonia.Extensions;
 
 /// <summary>
-/// Default image loader for bitmap formats (PNG, JPEG, GIF, BMP, WebP, …).
+/// Default image loader for bitmap formats (PNG, JPEG, GIF, BMP, WebP, …). An animated GIF or WebP loads as an
+/// <see cref="AnimatedImage"/>, which plays in the viewer.
 /// Handles <c>data:image/…;base64,…</c> data URIs, and any absolute URL whose content the
 /// <see cref="IResourceResolver"/> can open (<c>avares://</c>, <c>file://</c> and <c>http/https</c> by default).
 /// Registered last in <see cref="Rendering.AvaloniaRenderer.ImageLoaders"/> so that
@@ -45,8 +46,10 @@ internal sealed class BitmapImageLoader : IImageLoader
                     var bytes = DataUri.Decode(url);
                     if (IsTooLarge(ImageDimensions.PixelCount(bytes)))
                         return null;
+                    if (AnimatedImage.MayBeAnimated(bytes) && AnimatedImage.TryCreate(bytes) is { } animation)
+                        return animation;
                     using var ms = new MemoryStream(bytes);
-                    return new Bitmap(ms);
+                    return (IImage)new Bitmap(ms);
                 }, cancellationToken).ConfigureAwait(false);
             }
 
@@ -73,8 +76,32 @@ internal sealed class BitmapImageLoader : IImageLoader
     }
 
     // The header is read before decoding: a small file can claim a size whose pixels would not fit in memory.
-    private static IImage? Decode(Stream stream) =>
-        IsTooLarge(ImageDimensions.PixelCount(stream)) ? null : new Bitmap(stream);
+    // An animated GIF or WebP plays (see AnimatedImage); a single frame is a bitmap like any other.
+    private static IImage? Decode(Stream stream)
+    {
+        if (IsTooLarge(ImageDimensions.PixelCount(stream)))
+            return null;
+        if (MayBeAnimated(stream))
+        {
+            var start = stream.Position;
+            using var copy = new MemoryStream();
+            stream.CopyTo(copy);
+            if (AnimatedImage.TryCreate(copy.ToArray()) is { } animation)
+                return animation;
+            stream.Position = start;
+        }
+        return new Bitmap(stream);
+    }
+
+    // The header of a seekable stream; the stream is put back where it was.
+    private static bool MayBeAnimated(Stream stream)
+    {
+        var start = stream.Position;
+        Span<byte> header = stackalloc byte[21];
+        var read = stream.ReadAtLeast(header, header.Length, throwOnEndOfStream: false);
+        stream.Position = start;
+        return AnimatedImage.MayBeAnimated(header[..read]);
+    }
 
     // A format the header reader does not know is left to the decoder.
     private static bool IsTooLarge(long? pixels) => pixels > MarkdownViewerDefaults.MaxImagePixels;

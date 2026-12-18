@@ -21,6 +21,7 @@ Styled properties can be set in a style for every viewer of an application. The 
 | `Extensions` | `IList<IMarkViewExtension>` | empty | The viewer's extensions, registered after `MarkdownViewerDefaults.Extensions`. Not a styled property. See [Choosing packages](../packages.md). |
 | `ImageResizeMode` | `ImageResizeMode` | `ScaleDownToFit` | How images without a size hint scale to the viewer's width. See [Sizing](../guides/images.md#sizing). |
 | `IsImageZoomEnabled` | `bool` | `false` | Clicking an image, a diagram or a display formula opens it in a lightbox. See [Lightbox](../guides/images.md#lightbox). |
+| `IsImageAnimationEnabled` | `bool` | `true` | Animated GIF and WebP images play; `false` pauses them on the frame they show. See [Animated images](../guides/images.md#animated-images). |
 | `IsImageSaveEnabled` | `bool` | `true` | Images and diagrams can be saved from the lightbox and the context menu. See [Saving images and diagrams](../guides/images.md#saving-images-and-diagrams). |
 | `IsLazyRenderingEnabled` | `bool` | `true` | Images, formulas, diagrams and code colours are built when about to scroll into view. Re-renders. See [Lazy rendering](../guides/displaying-documents.md#lazy-rendering). |
 | `IsVirtualizationEnabled` | `bool` | `false` | Only the top-level blocks near the visible area are attached to the visual tree. Re-renders. See [Long documents](../guides/long-documents.md). |

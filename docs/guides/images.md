@@ -60,6 +60,20 @@ An image whose address ends with `#gh-dark-mode-only` shows only in a dark theme
 
 When an image cannot be loaded (no loader accepts its address, the server answers with an error, the data cannot be decoded…), a small placeholder shows in its place: a broken-image icon followed by the alt text, in a muted colour. Selection still copies the alt text. The placeholder is one line high whatever the `=WxH` hint, which only caps it, so a missing picture never leaves a large empty box in the text. Removing an image while it loads (a new render, a closed document) cancels the load.
 
+## Animated images
+
+An animated GIF or WebP plays, looping as many times as its file says. Setting `IsImageAnimationEnabled` to `false` pauses every animation of the viewer on the frame it shows, and setting it back resumes them, without rendering the document again. Bind it to the window's `IsActive` so that animations pause while the application is in the background, or to the application's own reduced-motion setting:
+
+```xml
+<mv:MarkdownViewer IsImageAnimationEnabled="{Binding $parent[Window].IsActive}" />
+```
+
+- WCAG asks that users can pause an animation: see [Accessibility](accessibility.md#animated-images).
+- An animation also pauses on its own while it is scrolled out of view or hidden (an inactive tab, a collapsed panel). An image that leaves the document (a new render, a block taken out by [virtualization](long-documents.md)) releases its decoded frames, and plays from its first frame if it comes back.
+- Each image that shows an animation plays it on its own, from the same cached file. Frames are decoded one at a time on the thread pool, by SkiaSharp, with which Avalonia draws: only one decoded frame is kept, however many frames the file has. A frame of 800 by 500 pixels takes about 2 ms to decode.
+- A frame that asks to be shown for 10 ms or less is shown for 100 ms, as in browsers.
+- The lightbox plays the animation too, and saving the image saves the frame it shows, as PNG.
+
 ## Lightbox
 
 With `IsImageZoomEnabled` (off by default), clicking an image opens it in a lightbox over the viewer, as large as fits but never enlarged past its natural size. Mermaid diagrams and the display formulas of the Math package (see [Math](math.md#lightbox)), drawn as vectors, are enlarged up to twice their size to fit.

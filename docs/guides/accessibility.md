@@ -179,3 +179,14 @@ Every control of a document in high contrast also inherits the `MarkdownViewer.I
 ```
 
 Syntax-highlighted code keeps its token colours in high contrast. The Dark+ and Light+ themes already contrast with black and white backgrounds. Mermaid diagrams keep their regular palette. [Find](find-in-document.md) highlights keep their colours too; the default palette's high-contrast text and links stay above 7:1 on them.
+
+## Animated images
+
+WCAG 2.2.2 (Pause, Stop, Hide, Level A) asks that users can pause anything that moves for more than five seconds. An [animated GIF or WebP](images.md#animated-images) plays on its own, and the viewer gives the user no way to pause it: the application has to. `IsImageAnimationEnabled` pauses every animation of the viewer on the frame it shows, so bind it to a setting or a switch the user can reach:
+
+```xml
+<ToggleSwitch x:Name="PlayAnimations" IsChecked="True" Content="Play animations" />
+<mv:MarkdownViewer IsImageAnimationEnabled="{Binding #PlayAnimations.IsChecked}" Source="avares://MyApp/notes.md" />
+```
+
+Avalonia has no reduced-motion setting, so an application that has one binds the property to it too. An animation already pauses while it is scrolled out of view or hidden.

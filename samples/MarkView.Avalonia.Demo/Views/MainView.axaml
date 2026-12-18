@@ -193,6 +193,9 @@
               <MenuItem Header="Image zoom" ToggleType="CheckBox"
                         IsChecked="{Binding #MarkdownView.IsImageZoomEnabled, Mode=TwoWay}"
                         ToolTip.Tip="Open a clicked image or diagram in a lightbox, where it can be zoomed and panned" />
+              <MenuItem Header="Play animations" ToggleType="CheckBox"
+                        IsChecked="{Binding #MarkdownView.IsImageAnimationEnabled, Mode=TwoWay}"
+                        ToolTip.Tip="Play animated GIF and WebP images; off, each one pauses on the frame it shows" />
               <MenuItem Header="Smooth scrolling" ToggleType="CheckBox"
                         IsChecked="{Binding #MarkdownView.IsSmoothScrollingEnabled, Mode=TwoWay}"
                         ToolTip.Tip="Animate the jumps to headings, from the outline or from links to them" />

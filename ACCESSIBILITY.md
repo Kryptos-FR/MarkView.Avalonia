@@ -21,6 +21,7 @@ MarkView relies on Avalonia to reach each platform's accessibility features, so 
 - **Linux.** Headings are read as plain text, without their level, and high contrast is not detected.
 - **Browser (WebAssembly).** Avalonia has no screen reader support yet.
 - **Text size.** It is read on Windows and in the browser only. On Android, iOS and Linux, the application has to pass it on.
+- **Animated images.** A user can only pause an animated GIF or WebP if the application gives them a way to (`IsImageAnimationEnabled`).
 
 An image or a diagram is only as accessible as the alt text its author wrote.
 
