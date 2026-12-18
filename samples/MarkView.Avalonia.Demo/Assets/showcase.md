@@ -240,6 +240,14 @@ into a moon.
 ![A sun in the light theme, a moon in the dark theme](picture-light.png#gh-light-mode-only "=64x64")
 ![A sun in the light theme, a moon in the dark theme](picture-dark.png#gh-dark-mode-only "=64x64")
 
+An animated GIF or WebP plays, and pauses while it is out of view. **Play animations**, in the view options, pauses
+them all (`IsImageAnimationEnabled`):
+
+| Format | Result                                       |
+|--------|----------------------------------------------|
+| GIF    | ![A loading spinner](spinner.gif)            |
+| WebP   | ![A ball bouncing along](bouncing-ball.webp) |
+
 An image that cannot be loaded shows a placeholder with its alt text instead:
 ![Architecture diagram (missing file)](missing-diagram.png)
 

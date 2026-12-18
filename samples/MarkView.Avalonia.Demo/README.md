@@ -50,6 +50,7 @@ The **View options** menu (the sliders icon) toggles the viewer settings that ch
 
 - **Clickable tasks**: `AreTaskListsInteractive`, task-list items as check boxes you can toggle.
 - **Smooth scrolling**: `IsSmoothScrollingEnabled`, animated jumps to headings from the outline and from anchor links. On in the demo.
+- **Play animations**: `IsImageAnimationEnabled`, on by default. Off, every animated GIF and WebP pauses on the frame it shows, the way a user pauses them (see [Accessibility](../../docs/guides/accessibility.md#animated-images)).
 - **Lazy rendering**: `IsLazyRenderingEnabled`, on by default. Images load, formulas are typeset and code is coloured only once they come within a screen of the visible area; off, the document renders again with all of it built up front, which shows the cost on a long page.
 - **Code line numbers**: `ShowCodeBlockLineNumbers`.
 - **Wrap long code lines**: `WrapCodeBlockLines`.
