@@ -491,26 +491,25 @@ internal sealed class LiveDocument
     /// </summary>
     /// <remarks>
     /// A definition's label is complete before its URL and title are, so the label alone would keep a
-    /// block whose link still points to the partial URL. A footnote's content is rendered in its group,
-    /// which is re-rendered anyway, so its label is enough. Markdig removes abbreviation definitions
+    /// block whose link still points to the partial URL. Link reference definitions are blocks where they
+    /// are written, in any container, so they are read from the document's registry, which holds the one
+    /// that wins for each label (the first), in source order. A footnote's content is rendered in its
+    /// group, which is re-rendered anyway, so its label is enough. Markdig removes abbreviation definitions
     /// from the block tree once it has rewritten every paragraph's inlines with them, so they are read
     /// from the document's abbreviation table instead.
     /// </remarks>
     private static List<string> CollectInvalidationKeys(MarkdownDocument document)
     {
         var keys = new List<string>();
+        // Without addGroup, a document that has no definition only gets an empty registry, outside its tree.
+        foreach (var definition in document.GetLinkReferenceDefinitions(addGroup: false).Links.Values)
+            keys.Add($"{definition.Label}\0{definition.Url}\0{definition.Title}");
         foreach (var block in document)
         {
-            switch (block)
+            if (block is FootnoteGroup footnotes)
             {
-                case LinkReferenceDefinitionGroup group:
-                    foreach (var definition in group.OfType<LinkReferenceDefinition>())
-                        keys.Add($"{definition.Label}\0{definition.Url}\0{definition.Title}");
-                    break;
-                case FootnoteGroup footnotes:
-                    foreach (var footnote in footnotes.OfType<Footnote>())
-                        keys.Add(footnote.Label ?? "");
-                    break;
+                foreach (var footnote in footnotes.OfType<Footnote>())
+                    keys.Add(footnote.Label ?? "");
             }
         }
         if (document.GetAbbreviations() is { } abbreviations)
@@ -528,10 +527,10 @@ internal sealed class LiveDocument
     /// span and same source text as when rendered, and not still growing then. Only the last top-level
     /// block can grow with appended text, so <see cref="BlockRecord.WasOpen"/> is consulted for that block
     /// alone: Markdig reports some earlier blocks open although they cannot change (a pipe table closed by
-    /// a blank line, a <see cref="LinkReferenceDefinitionGroup"/>, which stays where its first definition
-    /// appeared and collects later ones; a new definition changes the invalidation keys, which already
-    /// invalidates everything). The span check catches a last block Markdig reports closed but that still
-    /// grows (a list with several items). A block rendered as provisional (see
+    /// a blank line, the <see cref="LinkReferenceDefinitionGroup"/> the footnotes extension adds, which
+    /// stays where its first footnote appeared and collects later ones; a new footnote changes the
+    /// invalidation keys, which already invalidates everything). The span check catches a last block
+    /// Markdig reports closed but that still grows (a list with several items). A block rendered as provisional (see
     /// <see cref="AvaloniaRenderer.IsProvisional"/>) is never kept, even when Markdig reports it closed (an
     /// ATX heading), so that it is rendered again once it no longer contains the end of the text.
     /// </summary>

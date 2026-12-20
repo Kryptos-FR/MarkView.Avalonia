@@ -474,7 +474,7 @@ public class MarkdownViewerVirtualizationTests
         // The table, then each row as its tallest cell (the cell and its paragraph): one line in the header, two in the body row.
         Assert.Equal(1 + (1 + 2) + (1 + 3), VirtualizingBlockPanel.Weight(document[3], 80));
         // A leaf without text counts as one line, and a block of another kind as its space alone.
-        Assert.Equal(2, VirtualizingBlockPanel.Weight(new ThematicBreakBlock(null), 80));
+        Assert.Equal(2, VirtualizingBlockPanel.Weight(new ThematicBreakBlock(null!), 80));
         Assert.Equal(1, VirtualizingBlockPanel.Weight(new OtherBlock(), 80));
     }
 

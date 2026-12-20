@@ -108,20 +108,26 @@ public class MarkdigStreamingFactsTests
     }
 
     [Fact]
-    public void Link_reference_definition_group_sits_at_its_first_definition_and_stays_open()
+    public void Link_reference_definition_is_a_closed_block_where_it_is_written()
     {
-        var document = Parse("[a]: /u\n\npara\n\nend");
+        var document = Parse("[a]: /u\n\npara\n\n[b]: /v\n\nend");
 
-        Assert.Equal(3, document.Count);
-        var group = Assert.IsType<LinkReferenceDefinitionGroup>(document[0]);
-        Assert.True(group.IsOpen);
+        Assert.Equal(4, document.Count);
+        var first = Assert.IsType<LinkReferenceDefinition>(document[0]);
+        Assert.False(first.IsOpen);
+        Assert.Equal((0, 6), (first.Span.Start, first.Span.End));
         Assert.IsType<ParagraphBlock>(document[1]);
-        Assert.IsType<ParagraphBlock>(document[2]);
+        Assert.IsType<LinkReferenceDefinition>(document[2]);
+        Assert.IsType<ParagraphBlock>(document[3]);
+        // The document-wide registry that resolves the labels is not in the tree.
+        var registry = document.GetLinkReferenceDefinitions(addGroup: false);
+        Assert.Null(registry.Parent);
+        Assert.Equal(["a", "b"], registry.Links.Values.Select(d => d.Label));
 
         var later = Parse("[a]\n\n[a]: /u");
         var paragraph = Assert.IsType<ParagraphBlock>(later[0]);
         Assert.Contains(Descendants(paragraph), d => d is LinkInline);
-        Assert.IsType<LinkReferenceDefinitionGroup>(later[1]);
+        Assert.IsType<LinkReferenceDefinition>(later[1]);
     }
 
     [Fact]

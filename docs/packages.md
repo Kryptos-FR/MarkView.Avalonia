@@ -58,15 +58,7 @@ The other packages need none: code colours come from the TextMate themes, and fo
 
 ## In the browser
 
-A WebAssembly application links SkiaSharp's and HarfBuzz's native libraries into its build, and each must be the version of the managed library the application ends up with. The SVG and Mermaid packages bring newer ones than Avalonia does, so reference the matching native assets in the browser project, as the [demo](https://github.com/Kryptos-FR/MarkView.Avalonia/blob/main/samples/MarkView.Avalonia.Demo.Browser/MarkView.Avalonia.Demo.Browser.csproj) does:
-
-```xml
-<PackageReference Include="SkiaSharp.NativeAssets.WebAssembly" Version="4.158.0" />
-<!-- With the SVG or Mermaid package: the HarfBuzzSharp version Svg.Skia brings -->
-<PackageReference Include="HarfBuzzSharp.NativeAssets.WebAssembly" Version="14.4.0" />
-```
-
-Without the HarfBuzz one, the build fails to link, with `undefined symbol: hb_…` errors.
+A WebAssembly application links SkiaSharp's and HarfBuzz's native libraries into its build, and each must be the version of the managed library the application ends up with. The packages bring the native libraries of the versions they use, for WebAssembly and Linux as well as Windows and macOS, so a browser project needs no reference of its own to them. The WebAssembly libraries are only linked into a browser build, and add nothing to a build for another platform.
 
 With `RunAOTCompilation`, the .NET 10 WebAssembly AOT compiler crashes on SkiaSharp 4.157 and later, which the SVG and Mermaid packages need: the publish fails with `Precompiling failed for …/SkiaSharp.dll` and an assertion at `sgen-alloc.c:409` ([dotnet/runtime#138667](https://github.com/dotnet/runtime/issues/138667)). Until .NET 10 or SkiaSharp ships the fix, have the trimmer remove the attribute it crashes on, as the demo does: copy its [`ILLink.UnmanagedCallConv.xml`](https://github.com/Kryptos-FR/MarkView.Avalonia/blob/main/samples/MarkView.Avalonia.Demo.Browser/ILLink.UnmanagedCallConv.xml) next to the browser project and add to the project:
 
