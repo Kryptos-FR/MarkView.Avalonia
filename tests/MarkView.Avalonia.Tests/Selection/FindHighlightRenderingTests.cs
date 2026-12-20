@@ -311,7 +311,7 @@ public class FindHighlightRenderingTests
         var scroll = f.Viewer.GetVisualDescendants().OfType<ScrollViewer>().Single(s => s.Classes.Contains("markdown-code-scroll"));
         var viewport = new Rect(scroll.TranslatePoint(new Point(0, 0), f.Layer)!.Value, scroll.Bounds.Size);
         Assert.Equal(11, highlights.Length); // "line 1" and "line 10" to "line 19"
-        Assert.All(highlights, h => Assert.Equal(viewport, h.Clip));
+        Assert.All(highlights, h => Assert.True(viewport.Contains(h.Clip!.Value)));
     }
 
     [AvaloniaFact]

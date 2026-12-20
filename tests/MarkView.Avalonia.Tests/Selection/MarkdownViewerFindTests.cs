@@ -5,6 +5,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.LogicalTree;
+using Avalonia.Media;
 using Avalonia.VisualTree;
 
 using MarkView.Avalonia.Rendering;
@@ -55,6 +56,15 @@ public class MarkdownViewerFindTests
 
     private static (string Text, int Start)[] Matches(MarkdownViewer viewer) =>
         Layer(viewer).FindMatches.Select(m => (m.Entry.PlainText, m.Start)).ToArray();
+
+    private static Rect RenderFindHighlights(DocumentSelectionLayer layer, IndexEntry entry)
+    {
+        var group = new DrawingGroup();
+        using (var context = group.Open())
+            layer.Render(context);
+
+        return entry.CachedBounds!.Value;
+    }
 
     private static string Paragraphs(string prefix, int count) =>
         string.Join("\n\n", Enumerable.Range(0, count).Select(i => $"{prefix} {i}"));
@@ -447,6 +457,40 @@ public class MarkdownViewerFindTests
         var inDocument = f.CurrentMatchInViewport();
         Assert.InRange(inDocument.Top, 0, f.ScrollViewer.Viewport.Height);
         Assert.InRange(inDocument.Bottom, 0, f.ScrollViewer.Viewport.Height);
+    }
+
+    [AvaloniaFact]
+    public void FindNext_scrolls_a_horizontal_code_match_into_view_and_clips_its_highlight()
+    {
+        var code = new string('x', 200) + "target";
+        using var f = Show($"```\n{code}\n```", width: 300);
+        f.Viewer.ScrollCodeBlocksHorizontally = true;
+        f.Window.UpdateLayout();
+        f.Viewer.Find("target");
+
+        f.Viewer.FindNext();
+        f.Window.UpdateLayout();
+
+        var codeScroll = f.Viewer.GetVisualDescendants().OfType<ScrollViewer>()
+            .Single(scroll => scroll.Classes.Contains("markdown-code-scroll"));
+        var match = f.FindLayer.FindMatches[0];
+        var matchBounds = match.GetBounds()!.Value.TransformToAABB(match.Entry.TextBlock!.TransformToVisual(codeScroll)!.Value);
+        Assert.True(codeScroll.Offset.X > 0);
+        Assert.InRange(matchBounds.Left, 0, codeScroll.Viewport.Width);
+        Assert.InRange(matchBounds.Right, 0, codeScroll.Viewport.Width);
+
+        var before = RenderFindHighlights(f.FindLayer, match.Entry);
+        var presenter = codeScroll.GetVisualDescendants().OfType<Control>().First(control => control.ClipToBounds);
+        var viewport = new Rect(presenter.TranslatePoint(default, f.FindLayer)!.Value, presenter.Bounds.Size);
+        Assert.True(viewport.Contains(match.Entry.CachedClip!.Value));
+
+        codeScroll.Offset = codeScroll.Offset.WithX(codeScroll.Offset.X - 20);
+        f.Window.UpdateLayout();
+        Assert.Null(match.Entry.CachedBounds);
+
+        var after = RenderFindHighlights(f.FindLayer, match.Entry);
+        Assert.Equal(before.Left + 20, after.Left);
+        Assert.True(viewport.Contains(match.Entry.CachedClip!.Value));
     }
 
     [AvaloniaFact]

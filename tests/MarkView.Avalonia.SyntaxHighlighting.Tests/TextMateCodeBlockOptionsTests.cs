@@ -3,6 +3,7 @@
 
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
@@ -11,6 +12,7 @@ using Avalonia.Styling;
 using Markdig;
 
 using MarkView.Avalonia.Rendering;
+using MarkView.Avalonia.Rendering.Blocks;
 using MarkView.Avalonia.Tests.Shared;
 
 using Xunit;
@@ -18,20 +20,22 @@ using Xunit;
 namespace MarkView.Avalonia.SyntaxHighlighting.Tests;
 
 /// <summary>
-/// The line-number, wrapping and maximum-height options of the code block toolbar applied to
-/// highlighted code blocks.
+/// The line-number, wrapping, horizontal scrolling and maximum-height options of the code block
+/// toolbar applied to highlighted code blocks.
 /// </summary>
 public class TextMateCodeBlockOptionsTests
 {
     private const string Code = "```csharp\npublic class Foo { }\nvar x = 1;\n```";
 
-    private static (StackPanel Root, Border Border) Render(bool lineNumbers, bool wrap, double maxHeight)
+    private static (StackPanel Root, Border Border) Render(bool lineNumbers, bool wrap, double maxHeight,
+        bool scrollHorizontally = false)
     {
         var pipeline = new MarkdownPipelineBuilder().Build();
         var renderer = new AvaloniaRenderer
         {
             ShowCodeBlockLineNumbers = lineNumbers,
             WrapCodeBlockLines = wrap,
+            ScrollCodeBlocksHorizontally = scrollHorizontally,
             CodeBlockMaxHeight = maxHeight,
         };
         new TextMateExtension().Register(renderer);
@@ -61,6 +65,19 @@ public class TextMateCodeBlockOptionsTests
         Assert.Equal(wrap ? TextWrapping.Wrap : TextWrapping.NoWrap, code.TextWrapping);
         Assert.Contains(code.Inlines!.OfType<Run>(), r => r.IsSet(TextElement.ForegroundProperty));
         Assert.Contains("language-csharp", border.Classes);
+    }
+
+    [AvaloniaFact]
+    public void Highlighted_code_uses_the_horizontal_code_block_scroller()
+    {
+        var (_, border) = Render(lineNumbers: false, wrap: false, maxHeight: double.PositiveInfinity,
+            scrollHorizontally: true);
+
+        var scroll = Assert.IsType<ScrollViewer>(border.Child);
+        var code = Assert.IsType<TextBlock>(CodeBlockToolbar.FindCode(border));
+        Assert.Equal(ScrollBarVisibility.Auto, scroll.HorizontalScrollBarVisibility);
+        Assert.Equal(ScrollBarVisibility.Disabled, scroll.VerticalScrollBarVisibility);
+        Assert.Contains(code.Inlines!.OfType<Run>(), run => run.IsSet(TextElement.ForegroundProperty));
     }
 
     [AvaloniaFact]
