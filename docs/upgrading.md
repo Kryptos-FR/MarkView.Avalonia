@@ -16,7 +16,7 @@ Every package of 12.5 needs Avalonia 12.2.1 or later (12.4 needed 12.1.4). Updat
 
 ### Native assets in the browser
 
-A WebAssembly application that uses the SVG or Mermaid package must reference `HarfBuzzSharp.NativeAssets.WebAssembly` 14.4.0, the HarfBuzz version Svg.Skia now brings, and `SkiaSharp.NativeAssets.WebAssembly` 4.158.0; without them, the build fails to link with `undefined symbol: hb_…` errors. With `RunAOTCompilation`, the .NET 10 AOT compiler also crashes on that SkiaSharp version until a fix ships, and needs a trimmer setting. Both are described in [In the browser](packages.md#in-the-browser).
+A WebAssembly application that uses the SVG or Mermaid package must reference `HarfBuzzSharp.NativeAssets.WebAssembly` 14.4.0, the HarfBuzz version Svg.Skia now brings, and `SkiaSharp.NativeAssets.WebAssembly` 4.158.0; without them, the build fails to link with `undefined symbol: hb_…` errors. With `RunAOTCompilation`, the .NET 10 AOT compiler also crashes on that SkiaSharp version until a fix ships, and needs a trimmer setting. Both are described in [In the browser](packages.md#in-the-browser). From 12.5.1, the packages bring these native assets themselves: see "From 12.5.0 to 12.5.1" below.
 
 ### Text follows the system's text size
 
@@ -42,6 +42,15 @@ These are not breaking, but change what a document shows:
 - Images written `//server/share/…` or `\\server\share\…` follow the rule of `file://server/share/…` images (they load only in a document from that server), and absolute local paths don't load in a document from `http(s)://`.
 - An SVG image loads the images it references (`<image href>`) through the same rules as the document's images, and nothing else outside itself, such as a `<use>` of another file. See [SVG images](guides/images.md#svg-images).
 - In a code block, a line longer than 500 characters, or one its grammar takes more than a second on, shows in the block's text colour instead of being highlighted. See [Syntax highlighting](guides/code-blocks.md#syntax-highlighting).
+
+### From 12.5.0 to 12.5.1
+
+12.5.1 is not a breaking release, but an application that uses 12.5.0 may need these changes:
+
+- **Avalonia 12.2.2 or later.** Every package needs it. Update the application's Avalonia packages to the same version as MarkView's.
+- **Native assets come with the packages.** The SVG and Mermaid packages bring the SkiaSharp and HarfBuzz native libraries of the versions they use, for WebAssembly and Linux as well. Remove the `SkiaSharp.NativeAssets.WebAssembly` and `HarfBuzzSharp.NativeAssets.WebAssembly` references added for 12.5.0, and any `SkiaSharp.NativeAssets.Linux` one: a reference to an older version than the packages need (`SkiaSharp.NativeAssets.*` 4.158.0, where they need 4.159.0) fails the restore with NuGet's downgrade error, NU1605. With `RunAOTCompilation`, the trimmer setting described in [In the browser](packages.md#in-the-browser) is still needed.
+- **Markdig 1.8.** An application that references an older Markdig gets the same NU1605 error until it updates it. Code that walks the syntax tree finds each link reference definition as a block of the container it is written in, not in a `LinkReferenceDefinitionGroup` at the first definition; the definitions of the whole document are in `document.GetLinkReferenceDefinitions(addGroup: false).Links`.
+- **Animated images play.** An animated GIF or WebP image plays instead of showing its first frame. Set `IsImageAnimationEnabled="False"` to keep animations still. See [Animated images](guides/images.md#animated-images).
 
 ## Upgrading to 12.4
 
