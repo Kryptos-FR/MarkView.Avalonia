@@ -10,6 +10,11 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="SkiaSharp" />
+    <!-- The native libraries of SkiaSharp and of the HarfBuzzSharp that Svg.Skia brings, where Avalonia.Skia and
+         Svg.Controls.Skia.Avalonia bring older ones, which SkiaSharp refuses to load and the browser fails to link with. -->
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux" />
+    <PackageReference Include="SkiaSharp.NativeAssets.WebAssembly" />
+    <PackageReference Include="HarfBuzzSharp.NativeAssets.WebAssembly" />
     <PackageReference Include="Svg.Controls.Skia.Avalonia" />
   </ItemGroup>
   <ItemGroup>
