@@ -91,6 +91,17 @@ public class MarkdownExtensionsTests : RenderTestBase
     }
 
     [AvaloniaFact]
+    public void Toml_front_matter_is_hidden_like_yaml()
+    {
+        // Markdig's TomlFrontMatterBlock derives from YamlFrontMatterBlock, so the same renderer hides it.
+        var pipeline = new MarkdownPipelineBuilder().UseTomlFrontMatter().Build();
+        var result = Render("+++\ntitle = \"Test\"\n+++\n# Heading", pipeline);
+        var textBlock = Assert.IsType<MarkdownSelectableTextBlock>(Assert.Single(result.Children));
+        var run = Assert.IsType<Run>(Assert.Single(textBlock.Inlines!));
+        Assert.Equal("Heading", run.Text);
+    }
+
+    [AvaloniaFact]
     public void UseSupportedExtensions_renders_the_html_subset()
     {
         var result = Render("x<sup>2</sup>", _pipeline);

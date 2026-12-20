@@ -185,7 +185,7 @@
         "dependencies": {
           "Avalonia": "[12.2.2, )",
           "Avalonia.Skia": "[12.2.2, )",
-          "Markdig": "[1.6.0, )"
+          "Markdig": "[1.8.0, )"
         }
       },
       "Avalonia": {
@@ -213,9 +213,9 @@
       },
       "Markdig": {
         "type": "CentralTransitive",
-        "requested": "[1.6.0, )",
-        "resolved": "1.6.0",
-        "contentHash": "rJEpDfPM8wrfXUgkNejjg2bJN9bciy44uVyRwKUI+92CnSmbaLeJTLPYcCdvgM4RFsKrhs8d2H2hO78yZpMl3g=="
+        "requested": "[1.8.0, )",
+        "resolved": "1.8.0",
+        "contentHash": "FSbvOVANd1gIM1kPUaMnAQra4kxmvy/OVj3tS7ZpijDH5rk8Hs253y7aMpmQwGy8myOXM/a6VMcACu45hzP/OQ=="
       }
     }
   }

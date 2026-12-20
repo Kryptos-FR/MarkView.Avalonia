@@ -12,7 +12,7 @@
     <!-- Core dependencies -->
     <PackageVersion Include="Avalonia" Version="$(AvaloniaVersion)" />
     <PackageVersion Include="Avalonia.Skia" Version="$(AvaloniaVersion)" />
-    <PackageVersion Include="Markdig" Version="1.6.0" />
+    <PackageVersion Include="Markdig" Version="1.8.0" />
     <!-- Plugin dependencies -->
     <PackageVersion Include="CSharpMath.Rendering" Version="0.5.1" />
     <!-- The browser's HarfBuzz native library must match the HarfBuzzSharp that Svg.Skia brings, which is newer than Avalonia's. -->

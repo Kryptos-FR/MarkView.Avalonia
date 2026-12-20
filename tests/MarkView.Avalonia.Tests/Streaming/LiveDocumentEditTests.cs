@@ -285,6 +285,19 @@ public class LiveDocumentEditTests
     }
 
     [AvaloniaFact]
+    public void Changed_reference_definition_in_a_quote_re_renders_every_block()
+    {
+        // The definition is a block of the quote, not of the document.
+        var live = Live("[a]\n\nb\n\n> [a]: https://x.test/\n> quoted");
+
+        var result = Edit(live, "[a]\n\nb\n\n> [a]: https://y.test/\n> quoted");
+
+        Assert.Equal(0, result.ReusedBlocks);
+        var link = live.RootPanel.GetLogicalDescendants().OfType<MarkdownHyperlink>().Single();
+        Assert.Equal("https://y.test/", link.NavigateUri?.OriginalString);
+    }
+
+    [AvaloniaFact]
     public void Link_stops_stay_in_reading_order()
     {
         var live = Live("[a](https://a.test/)\n\n[c](https://c.test/)");
