@@ -136,7 +136,7 @@ jobs:
       # A pull request from a fork gets a read-only token and cannot comment; its summary
       # is on the run page instead.
       - name: Post mutation summary to PR
-        uses: marocchino/sticky-pull-request-comment@v3
+        uses: marocchino/sticky-pull-request-comment@v4
         if: >
           !cancelled()
           && github.event_name == 'pull_request'
