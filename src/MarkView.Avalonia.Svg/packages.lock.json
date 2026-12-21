@@ -4,9 +4,9 @@
     "net10.0": {
       "HarfBuzzSharp.NativeAssets.WebAssembly": {
         "type": "Direct",
-        "requested": "[14.4.0, )",
-        "resolved": "14.4.0",
-        "contentHash": "PP+/QTRDWoZ7+mFQknNP0osIPnuJWvruN79B67t7I50XD+Njzf98IupEQgctpaqw0PwrSy1k45eqZht3s6HRSg=="
+        "requested": "[15.0.0.100, )",
+        "resolved": "15.0.0.100",
+        "contentHash": "Di+2tfc60DNWX4N4U2/BnPEXwC8KUwwK8v9J01gnI16xq7WU167S/w7jTTt/m6Emz/JurQER5tmGgUJrcZHoxA=="
       },
       "Microsoft.NET.ILLink.Tasks": {
         "type": "Direct",
