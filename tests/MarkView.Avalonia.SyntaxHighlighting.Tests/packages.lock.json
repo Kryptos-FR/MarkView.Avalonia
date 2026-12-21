@@ -77,8 +77,8 @@
       },
       "GregsEx": {
         "type": "Transitive",
-        "resolved": "0.5.7",
-        "contentHash": "N9B3TvoU9cYT3KlF1vwhsXE8SDMCcOORtMDuXiGTbIMolfKGAFGQPpF+Z+x/Wq328zZgdxlIxR/NxMMOYzOuag=="
+        "resolved": "0.7.2",
+        "contentHash": "JjOQMc0m3GgrwTD+EFyTShE+pJnHSle2rAt3wnAo4ULfLbZOriiMFHHbvI9XxtXZaTKGtMqJnynP1sYWkYbFdg=="
       },
       "HarfBuzzSharp": {
         "type": "Transitive",
@@ -248,8 +248,8 @@
         "type": "Project",
         "dependencies": {
           "MarkView.Avalonia": "[1.0.0, )",
-          "TextMateSharp": "[3.0.1, )",
-          "TextMateSharp.Grammars": "[3.0.1, )"
+          "TextMateSharp": "[3.0.2, )",
+          "TextMateSharp.Grammars": "[3.0.2, )"
         }
       },
       "Avalonia": {
@@ -320,20 +320,20 @@
       },
       "TextMateSharp": {
         "type": "CentralTransitive",
-        "requested": "[3.0.1, )",
-        "resolved": "3.0.1",
-        "contentHash": "yCU42yr8gFhaGxuFVfd9LxP4YLa9PmZNtlg77E36vUJQ2FA90hG0ErAI6jS1m1ANdW6yNOPpR4ncXeYTkhdggg==",
+        "requested": "[3.0.2, )",
+        "resolved": "3.0.2",
+        "contentHash": "+6Np1Vv5r1Yj88JBDsAO7kce0E835wF+X1BAvAGWWCfD52obS5pHrfvJC/LFd0GJBr4IQzuBKAWiUAWOoSA8Kg==",
         "dependencies": {
-          "GregsEx": "0.5.7"
+          "GregsEx": "0.7.2"
         }
       },
       "TextMateSharp.Grammars": {
         "type": "CentralTransitive",
-        "requested": "[3.0.1, )",
-        "resolved": "3.0.1",
-        "contentHash": "8Ixt2Tun/nl97rrKqugxcnkHCaB9/4H9KZ5iXwsIgIYn7PO/gPh/F9A9LzhPziMLQdTNrKxw9Q5cum1mXnV3YQ==",
+        "requested": "[3.0.2, )",
+        "resolved": "3.0.2",
+        "contentHash": "zV58RfFu1TGkToRfOOzt9poR1U0puLRbI/sGSbYTtSDkIuRjDx/FKJwAd9/Xn0zoH7mq7L2hbDlzX4MJF1WpLw==",
         "dependencies": {
-          "TextMateSharp": "3.0.1"
+          "TextMateSharp": "3.0.2"
         }
       }
     }
