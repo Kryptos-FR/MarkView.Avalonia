@@ -131,8 +131,8 @@
       },
       "Microsoft.Extensions.ObjectPool": {
         "type": "Transitive",
-        "resolved": "11.0.0",
-        "contentHash": "RdBrj+XP4290tK/fegTdMQQkHLflX6ir2NagnjOGbi8T4QF+Vsz8To11xp2zy6sjp7eQVv/XXYGH2hZ43FED/w=="
+        "resolved": "11.0.1",
+        "contentHash": "6ruj+aEpMjIABqhZ4gBZswbEDIVy7pFzFiVekEt0X1nhujD1AL8BGjm9I2XIO+BDn5ZX8/OzSAZu8Dh7s5JuCg=="
       },
       "Microsoft.Testing.Extensions.Telemetry": {
         "type": "Transitive",
@@ -191,8 +191,8 @@
       },
       "Sugiyama": {
         "type": "Transitive",
-        "resolved": "0.19.0",
-        "contentHash": "/aIv/u/pH9TkEjdELBTvPCt1By+gyqW+SwQ8JPg1WrA1j7SF+46OpC4QKvl2kvPxRIXezPPFo1O97KoEZQjfJg=="
+        "resolved": "0.20.0",
+        "contentHash": "tyPaIN2Y87cdHzZ8cwYmqYHTvnB25tmyOeLHGQuDQjy3m2a1Pex7m2JtoLKHVxZEzIMLkBL+tXE0Zz2j66iVFA=="
       },
       "Svg.Animation": {
         "type": "Transitive",
@@ -318,7 +318,7 @@
         "dependencies": {
           "HarfBuzzSharp.NativeAssets.WebAssembly": "[14.4.0, )",
           "MarkView.Avalonia": "[1.0.0, )",
-          "Mermaider": "[0.19.0, )",
+          "Mermaider": "[0.20.0, )",
           "SkiaSharp": "[4.159.0, )",
           "SkiaSharp.NativeAssets.Linux": "[4.159.0, )",
           "SkiaSharp.NativeAssets.WebAssembly": "[4.159.0, )",
@@ -371,12 +371,12 @@
       },
       "Mermaider": {
         "type": "CentralTransitive",
-        "requested": "[0.19.0, )",
-        "resolved": "0.19.0",
-        "contentHash": "Ksz9NZqhTBdvUeA/KJFhS8HYvSPDG+46iR1n8aOVrVKeGQXegDeq5DR7wQ0HwiaUXyc9ScBjD6BD3OcGbtBmMQ==",
+        "requested": "[0.20.0, )",
+        "resolved": "0.20.0",
+        "contentHash": "hY7lyycvrot0Xyvqzua5jdAZjRLSxhkUQkSIhJmQkH/BgR6JZEo9xUW1DanLlJvx4spWfFYm+Hsvw6nvraKQSQ==",
         "dependencies": {
-          "Microsoft.Extensions.ObjectPool": "11.0.0",
-          "Sugiyama": "0.19.0"
+          "Microsoft.Extensions.ObjectPool": "11.0.1",
+          "Sugiyama": "0.20.0"
         }
       },
       "SkiaSharp": {
