@@ -3,6 +3,7 @@
 
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 
@@ -13,6 +14,7 @@ namespace MarkView.Avalonia;
 public partial class MarkdownViewer
 {
     private SelectionAutoScroll? _selectionAutoScroll;
+    private bool _pressOnScrollBar;
     // The scroll offset the selection was last extended at, during a drag.
     private double _dragOffset;
 
@@ -72,6 +74,13 @@ public partial class MarkdownViewer
     private void OnContentPointerPressed(object? sender, PointerPressedEventArgs e)
     {
         _tabStart = null;
+        _pressOnScrollBar = IsScrollBarSource(e.Source);
+        if (_pressOnScrollBar)
+        {
+            _isDragging = false;
+            return;
+        }
+
         if (!e.Properties.IsLeftButtonPressed || _selectionLayer is null) return;
         // Stryker disable once Statement : Avalonia's focus manager focuses the viewer on a mouse press as well
         Focus();
@@ -89,7 +98,7 @@ public partial class MarkdownViewer
     private void OnPointerPressedBesideText(PointerPressedEventArgs e)
     {
         // The open lightbox covers the document: its presses are its own.
-        if (e.Pointer.Type != PointerType.Mouse || !e.Properties.IsLeftButtonPressed || _lightbox is not null
+        if (IsScrollBarSource(e.Source) || e.Pointer.Type != PointerType.Mouse || !e.Properties.IsLeftButtonPressed || _lightbox is not null
             || _selectionLayer is not { } layer
             || layer.GetVisualParent() is not InputElement content)
             return;
@@ -111,6 +120,8 @@ public partial class MarkdownViewer
 
     private void OnContentPointerMoved(object? sender, PointerEventArgs e)
     {
+        if (_pressOnScrollBar) return;
+
         // Stryker disable once Statement : the document's grid comes with its layer, and what follows checks it too
         if (_selectionLayer is null) return;
         var pos = e.GetPosition(_selectionLayer);
@@ -141,6 +152,12 @@ public partial class MarkdownViewer
 
     private void OnContentPointerReleased(object? sender, PointerReleasedEventArgs e)
     {
+        if (_pressOnScrollBar)
+        {
+            _pressOnScrollBar = false;
+            return;
+        }
+
         if (_isDragging)
         {
             // Stryker disable Statement : releasing the capture ends the drag (OnContentPointerCaptureLost), and Avalonia
@@ -160,7 +177,18 @@ public partial class MarkdownViewer
     // The window lost the pointer in the middle of a drag (e.g. another window took it): the drag is over.
     private void OnContentPointerCaptureLost(object? sender, PointerCaptureLostEventArgs e)
     {
+        _pressOnScrollBar = false;
         if (_isDragging) EndDrag();
+    }
+
+    private static bool IsScrollBarSource(object? source)
+    {
+        for (Visual? visual = source as Visual; visual is not null; visual = visual.GetVisualParent())
+        {
+            if (visual is ScrollBar) return true;
+        }
+
+        return false;
     }
 
     private void EndDrag()

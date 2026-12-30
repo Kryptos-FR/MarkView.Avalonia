@@ -3,9 +3,11 @@
 
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
@@ -74,7 +76,10 @@ public class MarkdownViewerSelectionAutoScrollTests
     }
 
     // The tests run the frames themselves, with Step, except when realFrames.
-    private static Fixture Show(string? markdown = null, bool realFrames = false)
+    private static Fixture Show(
+        string? markdown = null,
+        bool realFrames = false,
+        double codeBlockMaxHeight = double.PositiveInfinity)
     {
         var viewer = new MarkdownViewer
         {
@@ -84,6 +89,7 @@ public class MarkdownViewerSelectionAutoScrollTests
             Height = ViewerHeight,
             Margin = new Thickness(0, ViewerTop, 0, 0),
             VerticalAlignment = global::Avalonia.Layout.VerticalAlignment.Top,
+            CodeBlockMaxHeight = codeBlockMaxHeight,
         };
         var window = new Window { Width = 400, Height = ViewerBottom + 50, Content = viewer };
         // The headless text drawing has no hit-testable glyphs; a transparent background stands in.
@@ -93,7 +99,8 @@ public class MarkdownViewerSelectionAutoScrollTests
         });
         window.Show();
         window.UpdateLayout();
-        return new Fixture(window, viewer, viewer.GetVisualDescendants().OfType<ScrollViewer>().Single());
+        return new Fixture(window, viewer, viewer.GetVisualDescendants().OfType<ScrollViewer>()
+            .Single(scroll => !scroll.Classes.Contains("markdown-code-scroll")));
     }
 
     private static readonly TimeSpan Start = TimeSpan.FromSeconds(10);
@@ -455,5 +462,25 @@ public class MarkdownViewerSelectionAutoScrollTests
 
         Assert.Contains($"Paragraph {f.ParagraphsInView().Max()}", f.Viewer.SelectedText);
         f.Window.MouseUp(new Point(300, ViewerBottom + 26), MouseButton.Left);
+    }
+
+    [AvaloniaFact]
+    public void Dragging_the_max_height_scrollbar_thumb_scrolls_without_selecting_text()
+    {
+        var code = string.Join('\n', Enumerable.Range(0, 50).Select(i => $"line {i}"));
+        using var f = Show($"```\n{code}\n```", codeBlockMaxHeight: 80);
+        var codeScroll = f.Viewer.GetVisualDescendants().OfType<ScrollViewer>()
+            .Single(scroll => scroll.Classes.Contains("markdown-code-scroll"));
+        f.Window.UpdateLayout();
+        var thumb = codeScroll.GetVisualDescendants().OfType<ScrollBar>()
+            .Single(bar => bar.Orientation == Orientation.Vertical)
+            .GetVisualDescendants().OfType<Thumb>().Single();
+        var start = thumb.TranslatePoint(new Point(thumb.Bounds.Width / 2, thumb.Bounds.Height / 2), f.Window)!.Value;
+        f.Window.MouseDown(start, MouseButton.Left);
+        f.Window.MouseMove(start + new Vector(0, 30), RawInputModifiers.LeftMouseButton);
+
+        Assert.True(codeScroll.Offset.Y > 0);
+        Assert.Empty(f.Viewer.SelectedText);
+        f.Window.MouseUp(start + new Vector(0, 30), MouseButton.Left);
     }
 }
